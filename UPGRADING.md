@@ -1,5 +1,13 @@
 # Upgrading
 
+## From 2.63.x to 2.64.0 (local dev server conventions — no floor change)
+
+**Not breaking. The `boost-core` floor stays `^1.6`.**
+
+- **New conventions group `dev_server`.** `dev_server.servers` lists the local dev servers a project supports, each with its commands (`detect`, `url`, `status`, `restart`, `second_checkout`). `eye-verification`, `frontend-quality` and `resolve-conflicts` show the list; `implement-spec` refers to it. A project that sets nothing keeps the generic text.
+- **`dev_server.current` is per-machine on `boost-core` 1.15 or later.** A developer names their server in `~/.config/boost/conventions.json` or `boost.local.json`. On an older `boost-core` the slot works only as a project value in `boost.php`; leave it unset there and the skills detect the server.
+- **A ready-made Nexus entry** is in the `frontend-quality` skill's `references/dev-servers.md`.
+
 ## From 2.62.x to 2.63.0 (codex-review model — no floor change)
 
 **Not breaking. The `boost-core` floor stays `^1.6`.**

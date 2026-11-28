@@ -2,6 +2,8 @@
 name: resolve-conflicts
 description: "Resolves git merge conflicts without dropping functionality from either side. Merge is the main flow; rebase and stacked branches (gh stack) covered as auxiliaries. Activates when: merging branches, resolving conflicts, updating a branch, integrating work, rebasing a stack, or when user mentions: merge conflict, resolve conflicts, rebase conflict, integrate branch, update branch, stacked PRs, gh stack, update the stack."
 argument-hint: "[optional: branch to merge, e.g. main]"
+metadata:
+  schema-required: "^1"
 ---
 
 # Resolve Merge Conflicts Without Losing Functionality
@@ -43,6 +45,12 @@ Any output — stop and have the user commit or stash before merging. This is no
 **Untracked files are excluded above on purpose, but they are not harmless.** `--untracked-files=no` keeps the gate practical — build output, `.env`, and editor droppings should not block a merge, and untracked files never show up in Phase 4's diffs, so they cannot muddy the verification. They can still stop the merge outright: if the incoming side adds a file at a path where an untracked file already sits, git refuses with `error: The following untracked working tree files would be overwritten by merge`. That is not a conflict and not a dirty-tree failure — move or delete the named file and re-run the merge.
 
 **Asked to sync a pull request whose head is not checked out?** Read its branches with `gh pr view <number> --json headRefName,baseRefName`. When this checkout passes the clean-tree check above, run `gh pr checkout <number>` here: its tool caches (installed dependencies, a static-analysis result cache) are warm. Use a worktree only when this checkout holds other work or must stay on its branch:
+
+When the project lists local dev servers, first find the entry whose `detect` command exits 0 in this checkout (exit 127 means the tool was not found: run it by its full path). When that entry has `second_checkout`, follow it instead of the plain command below: a plain worktree may not be served, or may share a database.
+
+```boost:conv
+<!--boost:conv path="dev_server.servers" mode="yaml"-->none listed — a plain git worktree is enough<!--boost:conv:end-->
+```
 
 ```bash
 git worktree add --track -b <head> ../<head>-merge origin/<head>

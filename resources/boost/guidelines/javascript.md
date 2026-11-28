@@ -50,7 +50,9 @@ behaviour, z-index show-through, async races, untranslated-key leaks.
 - **In an ephemeral clone or git worktree**, the app may be served at a different host/port
   than the canonical checkout, so the harness can silently verify the *wrong* tree — confirm
   it targets *this* checkout, and sanity-check the host serves a real page before trusting a
-  green. A hard 404 on the expected page is the signature of hitting the wrong host.
+  green. A hard 404 on the expected page is the signature of hitting the wrong host. The
+  `frontend-quality` skill's **Local dev server** section lists the project's servers and
+  the command that prints this checkout's URL.
 - If a harness genuinely can't run this session (no seeded data, wrong host served, no login),
   say so — record it as an explicit deferral rather than substituting reasoning for the browser
   or reporting an unqualified green.

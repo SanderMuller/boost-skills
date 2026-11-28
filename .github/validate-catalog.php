@@ -26,6 +26,10 @@ declare(strict_types=1);
  *      conventions token — user scope has no boost.php to resolve one against
  *   F. every `boost:conv path="…"` resolves to a slot in conventions-schema.json
  *   G. `metadata.schema-required` present iff the skill body uses a boost:conv token
+ *   K. no guideline holds a boost:conv token for a slot the schema marks
+ *      `"local": true` — guidelines render into tracked guidance files, which
+ *      only ever get project values, so the token would never show a
+ *      per-developer value
  *
  * Run in CI by .github/workflows/validate-skills.yml after validate-skills.php.
  * Exits non-zero on any violation.
@@ -163,6 +167,52 @@ $slotPathValid = static function (array $schema, string $path): bool {
     }
 
     return true;
+};
+
+/** Does a schema node, or any node below it, carry `"local": true`? */
+$nodeHoldsLocal = static function (array $node) use (&$nodeHoldsLocal): bool {
+    if (($node['local'] ?? false) === true) {
+        return true;
+    }
+
+    $children = $node['properties'] ?? [];
+    if (is_array($node['additionalProperties'] ?? null)) {
+        $children[] = $node['additionalProperties'];
+    }
+
+    foreach ($children as $child) {
+        if (is_array($child) && $nodeHoldsLocal($child)) {
+            return true;
+        }
+    }
+
+    return false;
+};
+
+/**
+ * Does a token at a dotted conv path render a machine-local value? True when
+ * the slot, a schema node above it, or a node below it carries
+ * `"local": true` — a token on a group renders the local slot inside it.
+ */
+$slotIsLocal = static function (array $schema, string $path) use (&$nodeHoldsLocal): bool {
+    $node = $schema;
+    foreach (explode('.', $path) as $segment) {
+        $props = $node['properties'] ?? [];
+        $additional = $node['additionalProperties'] ?? null;
+        if (array_key_exists($segment, $props)) {
+            $node = $props[$segment];
+        } elseif (is_array($additional)) {
+            $node = $additional;
+        } else {
+            return false;
+        }
+
+        if (($node['local'] ?? false) === true) {
+            return true;
+        }
+    }
+
+    return $nodeHoldsLocal($node);
 };
 
 $setsEqual = static function (array $a, array $b): bool {
@@ -366,6 +416,18 @@ foreach (array_keys($catalogGuidelineTags) as $name) {
 }
 // (A .boost-tags.yaml key referencing a nonexistent guideline file is caught by
 // validate-skills.php's manifest validation, which runs first — not repeated here.)
+
+// ---------------------------------------------------------------------------
+// Invariant K — no guideline uses a token for a machine-local slot
+// ---------------------------------------------------------------------------
+
+foreach ($guidelineFiles as $guidelineFile) {
+    foreach ($convPaths($guidelinesDir . '/' . $guidelineFile) as $path) {
+        if ($slotIsLocal($schema, $path)) {
+            $fail("guideline '{$guidelineFile}': boost:conv path=\"{$path}\" is a machine-local slot (\"local\": true); a guideline renders into tracked guidance, which never gets a per-developer value — use the token in a skill instead");
+        }
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Invariant J — .boost-user-scope.yaml entries name a real, token-free guideline
@@ -583,7 +645,7 @@ $subagentCount = count($subagentNames);
 if ($violations === []) {
     echo "PASS  catalog consistency\n";
     echo "        {$skillCount} skills, {$guidelineCount} guidelines, {$subagentCount} subagents\n";
-    echo "        checks: name↔dir, catalog↔frontmatter tags, inventory, guideline sidecar, user-scope sidecar, subagent name↔file↔catalog, boost-requires resolvable, tag vocabulary, conv-slot, schema-required\n";
+    echo "        checks: name↔dir, catalog↔frontmatter tags, inventory, guideline sidecar, user-scope sidecar, subagent name↔file↔catalog, boost-requires resolvable, tag vocabulary, conv-slot, schema-required, no machine-local token in a guideline\n";
     exit(0);
 }
 

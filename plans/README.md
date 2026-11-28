@@ -37,6 +37,7 @@ row when done.
 | 014  | Three lens ideas that only exist on a superseded branch | P3 | S per item | — | TODO |
 | 015  | Opt-in `conventional-commits` and `release-please` tags | P2 | M | — | DONE (end-to-end release on GitHub left to the §9.3 dogfood plan) |
 | 016  | Rebase `humanizer` on its maintained upstream, and make it safe as a gate | P1 | M | — | DONE (`b137867`; eval results in `internal/research-humanizer.md` §11; licence question still open) |
+| 017  | `dev_server` conventions: the local dev server per machine, plus a committed server list | P2 | M | — | DONE (Nexus command set only; another server needs its commands verified on a machine that runs it) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (one-line reason) | REJECTED (one-line rationale).
 

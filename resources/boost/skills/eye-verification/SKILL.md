@@ -93,6 +93,42 @@ ships durable quality docs (known behaviours, personas, regression contracts), p
 entries matching the changed surfaces and add them — a broken durable contract is a failure
 just as much as a change-specific testable.
 
+## Local dev server
+
+Server on this machine: <!--boost:conv path="dev_server.current" mode="inline"-->auto<!--boost:conv:end-->.
+Servers this project supports:
+
+```boost:conv
+<!--boost:conv path="dev_server.servers" mode="yaml"-->none listed — follow the project's own setup notes<!--boost:conv:end-->
+```
+
+When servers are listed (the list is YAML: inside a quoted value, `''` stands for one
+single quote):
+
+1. **Pick the entry.** Use the entry whose `name` equals the server on this machine. When
+   that value is `auto`, or names no entry, run each entry's `detect` command from the
+   project root, in order, and use the first that exits 0. Exit status 127 means the tool
+   was not found, not that the server is absent: apply rule 5 and run the command again.
+   When none exits 0, say that no
+   listed server serves this checkout and continue with the generic guidance in Step 3. Do
+   not guess a URL.
+2. **Get the URL by command.** When the entry has a `url` command, run it and use its output
+   as the base URL of *this* checkout. When the output is not a URL (empty, or `null`), say
+   so and do not continue with it. Never reuse a URL from memory or from another checkout,
+   and never build a host from the folder name. Without a `url` command, confirm that a
+   real page loads before you trust a result.
+3. **Every page returns 5xx.** When the entry has them, run `status`, then `restart` for the
+   service that is down.
+4. **A second checkout.** When the entry has `second_checkout`, read it before you make a
+   git worktree: a plain worktree may not be served, or may share a database.
+5. Run each command as it is written, with two exceptions: fill a placeholder in angle
+   brackets (`<service>`), and use the tool's full path when the bare name is not found. Do
+   not replace a command with a variant that prints more: the listed form is chosen to keep
+   credentials out of the output.
+
+A ready-made entry for a known server, and the rules for work in its second checkouts,
+are in [`../frontend-quality/references/dev-servers.md`](../frontend-quality/references/dev-servers.md).
+
 ## Step 3 — Set up the harness
 
 Follow `frontend-quality`'s
@@ -103,6 +139,7 @@ are login, serving/building the app, and data seeding — meet them before drivi
   switch, so serving the right tree does not mean the served JS was built from these edits.
   Rebuild the frontend after editing JS/CSS. Confirm a real page loads (a hard 404 is the
   signature of the wrong host — likely in an ephemeral clone or worktree served elsewhere).
+  For the URL of this checkout, see **Local dev server** above.
 - **Auth** — the harness's `scripts/auth-capture.mjs` saves a session the probes reuse via
   `--storage-state`; re-run it if a probe lands on the login page.
 - **Data** — put the app into the state that reveals the change (run the migration, set the

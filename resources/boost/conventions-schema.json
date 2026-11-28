@@ -361,6 +361,62 @@
                 "type": "string"
             }
         },
+        "dev_server": {
+            "type": "object",
+            "description": "Local development server facts for skills that drive a browser or make a second checkout (eye-verification, frontend-quality, resolve-conflicts, implement-spec). ABSENT ⇒ the skills keep their generic text (no behavior change).",
+            "additionalProperties": false,
+            "properties": {
+                "current": {
+                    "type": "string",
+                    "local": true,
+                    "default": "auto",
+                    "description": "The `name` of the dev_server.servers entry that this machine runs. Machine-local: set it in a per-developer conventions file (boost-core 1.15+), not in boost.php. 'auto' ⇒ the skill runs each entry's `detect` command in list order and uses the first that exits 0. A value is only ever a name; it never holds a command."
+                },
+                "servers": {
+                    "type": "array",
+                    "render": "yaml",
+                    "description": "The local dev servers this project supports, in detection order. Commands run from the project root. A command MUST NOT print credentials: pick a form that prints only what the field asks for.",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "name",
+                            "detect"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "Label, for example 'nexus'. dev_server.current refers to it."
+                            },
+                            "detect": {
+                                "type": "string",
+                                "description": "Shell command that exits 0 when this server serves the current checkout."
+                            },
+                            "url": {
+                                "type": "string",
+                                "description": "Shell command that prints the base URL of the current checkout and nothing else."
+                            },
+                            "status": {
+                                "type": "string",
+                                "description": "Shell command that shows whether the server's services run. First step when every page returns 5xx."
+                            },
+                            "restart": {
+                                "type": "string",
+                                "description": "Shell command, or a command template with a placeholder in angle brackets, that restarts the failing service."
+                            },
+                            "second_checkout": {
+                                "type": "string",
+                                "description": "How to get an isolated second checkout that this server serves: prose, or the path of a project doc. Read before making a git worktree."
+                            },
+                            "notes_doc": {
+                                "type": "string",
+                                "description": "Optional path to a project-owned doc with more server notes."
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "review": {
             "type": "object",
             "additionalProperties": false,

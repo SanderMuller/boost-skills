@@ -144,7 +144,9 @@ project's, and the harness leaves clean seams for them:
    "am I serving the right checkout / a fresh bundle?" guard read the app's own build system,
    so they live in the project. In an ephemeral clone or git worktree the app may be served
    on a different host/port — target *this* checkout and confirm a real page loads (a hard
-   404 is the signature of the wrong host).
+   404 is the signature of the wrong host). The `frontend-quality` skill's **Local dev
+   server** section lists the project's servers and the command that prints this
+   checkout's URL.
 3. **Data seeding + domain drivers.** Making the fixture sufficient (enough rows to overflow
    a scrollable table; the app in the state that reveals an off-by-default feature — run its
    migration, set the flag/field, rebuild), and any domain-specific driver ("open this

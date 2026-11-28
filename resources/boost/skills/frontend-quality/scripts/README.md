@@ -46,7 +46,9 @@ node console.mjs --url https://localhost/settings --storage-state .auth/state.js
 The runnable scripts print a JSON report to stdout. Point them at the project's
 **already running** app (this catalog does not start it). In an ephemeral clone / git
 worktree the app may be served on a different host/port — target *this* checkout and
-confirm a real page loads (a hard 404 means the wrong host).
+confirm a real page loads (a hard 404 means the wrong host). The `frontend-quality` skill's
+**Local dev server** section lists the project's servers and the command that prints this
+checkout's URL.
 
 ## Writing a drive-script with `lib.mjs`
 
