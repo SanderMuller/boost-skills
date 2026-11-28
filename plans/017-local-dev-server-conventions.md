@@ -290,7 +290,7 @@ The file states three more facts:
   `PATH` only when the shell profile adds it. The copyable block uses the bare
   name; the file tells the reader to use the full path when `nexus` is not
   found.
-- `jq` must be installed for the `url` command. The file gives a `node -e`
+- `jq` must be installed for the `url` command. The file gives a `node -p`
   variant for a machine without it.
 
 ## 4. Catalog invariant
@@ -419,3 +419,15 @@ None.
 10. **Schema wording.** Two descriptions differ slightly from §2 (`current`:
     "a per-developer conventions file"; `restart`: "with a placeholder in
     angle brackets"). The schema file is the shipped truth.
+11. **Codex review (after the push).** Two findings, both fixed in a follow-up
+    commit. `resolve-conflicts` still told the agent to copy `.env` into the
+    second checkout, which overwrites the values a server wrote there; it now
+    skips a file the server made. The shipped `second_checkout` text always
+    started a new branch from `origin/<base>`, which is wrong for a pull
+    request's existing head; it now says "for the revision the task needs",
+    and `resolve-conflicts` keeps its own revision.
+12. **Audits after the push (simplification, comments).** `notes_doc` is
+    removed from the schema: no rule read it, and removal is free before the
+    release. Invariant K also walks list `items`. Rule 4 says to read the file
+    when `second_checkout` is a path; rule 5 names the project root as the
+    working directory.

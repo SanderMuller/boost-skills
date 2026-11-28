@@ -46,7 +46,7 @@ Any output — stop and have the user commit or stash before merging. This is no
 
 **Asked to sync a pull request whose head is not checked out?** Read its branches with `gh pr view <number> --json headRefName,baseRefName`. When this checkout passes the clean-tree check above, run `gh pr checkout <number>` here: its tool caches (installed dependencies, a static-analysis result cache) are warm. Use a worktree only when this checkout holds other work or must stay on its branch:
 
-When the project lists local dev servers, first find the entry whose `detect` command exits 0 in this checkout (exit 127 means the tool was not found: run it by its full path). When that entry has `second_checkout`, follow it instead of the plain command below: a plain worktree may not be served, or may share a database.
+When the project lists local dev servers, first find the entry whose `detect` command exits 0 in this checkout (exit 127 means the tool was not found: run it by its full path). When that entry has `second_checkout`, follow it for how to make the checkout, and keep the revision of the command below (the pull request's head): a plain worktree may not be served, or may share a database.
 
 ```boost:conv
 <!--boost:conv path="dev_server.servers" mode="yaml"-->none listed — a plain git worktree is enough<!--boost:conv:end-->
@@ -56,7 +56,7 @@ When the project lists local dev servers, first find the entry whose `detect` co
 git worktree add --track -b <head> ../<head>-merge origin/<head>
 ```
 
-Copy untracked local config the checks need (for example `.env`) into the worktree. Copy the dependency directories (for example `vendor/`) only when the lock file matches: `git diff --quiet HEAD origin/<head> -- <lock-file>`. Otherwise install fresh there. Never symlink a dependency directory: the autoloader resolves paths through the link and loads the other checkout's source. If the merge changes the lock file, install again before Phase 5. Expect the worktree's first static-analysis run to be cold — minutes where the warm checkout takes seconds. Result caches generally do not transfer between checkouts: PHPStan, for example, rejects a copied cache because its metadata records the project paths.
+Copy untracked local config the checks need (for example `.env`) into the worktree. Skip a file that the local dev server already made there: a server that sets up the second checkout can write its own `.env`, and a copy over it points the checks at the first checkout's database. Copy the dependency directories (for example `vendor/`) only when the lock file matches: `git diff --quiet HEAD origin/<head> -- <lock-file>`. Otherwise install fresh there. Never symlink a dependency directory: the autoloader resolves paths through the link and loads the other checkout's source. If the merge changes the lock file, install again before Phase 5. Expect the worktree's first static-analysis run to be cold — minutes where the warm checkout takes seconds. Result caches generally do not transfer between checkouts: PHPStan, for example, rejects a copied cache because its metadata records the project paths.
 
 **Then check whether the branch belongs to a stack.** A stack is updated by rebase, never by merge, so the rest of this workflow does not apply to it:
 

@@ -26,10 +26,7 @@ declare(strict_types=1);
  *      conventions token — user scope has no boost.php to resolve one against
  *   F. every `boost:conv path="…"` resolves to a slot in conventions-schema.json
  *   G. `metadata.schema-required` present iff the skill body uses a boost:conv token
- *   K. no guideline holds a boost:conv token for a slot the schema marks
- *      `"local": true` — guidelines render into tracked guidance files, which
- *      only ever get project values, so the token would never show a
- *      per-developer value
+ *   K. no guideline holds a boost:conv token that renders a `"local": true` slot
  *
  * Run in CI by .github/workflows/validate-skills.yml after validate-skills.php.
  * Exits non-zero on any violation.
@@ -169,15 +166,17 @@ $slotPathValid = static function (array $schema, string $path): bool {
     return true;
 };
 
-/** Does a schema node, or any node below it, carry `"local": true`? */
+/** Does a schema node, or any node below it (properties, open-map values, list items), carry `"local": true`? */
 $nodeHoldsLocal = static function (array $node) use (&$nodeHoldsLocal): bool {
     if (($node['local'] ?? false) === true) {
         return true;
     }
 
     $children = $node['properties'] ?? [];
-    if (is_array($node['additionalProperties'] ?? null)) {
-        $children[] = $node['additionalProperties'];
+    foreach (['additionalProperties', 'items'] as $keyword) {
+        if (is_array($node[$keyword] ?? null)) {
+            $children[] = $node[$keyword];
+        }
     }
 
     foreach ($children as $child) {

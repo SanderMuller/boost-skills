@@ -9,7 +9,7 @@ Nexus. For another server, write an entry with the same fields.
 
 | Slot | Where to set it | Meaning |
 |---|---|---|
-| `dev_server.servers` | `boost.php`, committed | The servers the project supports, in detection order. Fields: `name`, `detect` (required), `url`, `status`, `restart`, `second_checkout`, `notes_doc`. |
+| `dev_server.servers` | `boost.php`, committed | The servers the project supports, in detection order. Fields: `name`, `detect` (required), `url`, `status`, `restart`, `second_checkout`. |
 | `dev_server.current` | A per-developer file: `~/.config/boost/conventions.json` or `boost.local.json` (boost-core 1.15+) | The `name` of the entry this machine runs. Default `auto`: the skill runs each `detect` in order. |
 
 Put `dev_server.current` in the user file, not in `boost.local.json`: the server is a fact
@@ -41,7 +41,7 @@ Checked on Nexus 1.2.0 (macOS).
                 'url' => 'PATH="$HOME/Library/Application Support/Nexus/bin:$PATH" nexus site info --json | jq -r .url',
                 'status' => 'PATH="$HOME/Library/Application Support/Nexus/bin:$PATH" nexus status',
                 'restart' => 'PATH="$HOME/Library/Application Support/Nexus/bin:$PATH" nexus restart <service>',
-                'second_checkout' => 'Make a Nexus workspace, not a plain worktree: git fetch origin; git worktree add -b <branch> <path> origin/<base>; in that folder run `nexus workspace create`, then `nexus workspace wait`, which prints the URL. When wait says "not isolated": fix the cause it names, run `nexus workspace retry <host> <name>`, then wait again.',
+                'second_checkout' => 'Make a Nexus workspace, not a plain worktree: make the git worktree for the revision the task needs (for a new branch: git fetch origin; git worktree add -b <branch> <path> origin/<base>); in that folder run `nexus workspace create`, then `nexus workspace wait`, which prints the URL. When wait says "not isolated": fix the cause it names, run `nexus workspace retry <host> <name>`, then wait again. Nexus writes the .env of the workspace: do not copy another .env over it.',
             ],
         ],
     ],
@@ -68,9 +68,12 @@ A Nexus workspace is a git worktree with its own database server, its own URL, a
 `.env` keys. A plain worktree has none of these, unless the site's workspace switch is on:
 then Nexus turns each new worktree into a workspace.
 
-1. `git fetch origin`, then `git worktree add -b <branch> <path> origin/<base>`. This starts
-   the branch from the remote base. `nexus workspace create <branch>` from the main checkout
-   also makes the worktree, but starts the branch from the main checkout's current branch.
+1. Make the git worktree for the revision the task needs. For a new branch:
+   `git fetch origin`, then `git worktree add -b <branch> <path> origin/<base>`, which
+   starts the branch from the remote base. For an existing branch, such as the head of a
+   pull request, check that branch out in the worktree instead. `nexus workspace create
+   <branch>` from the main checkout also makes the worktree, but starts the branch from the
+   main checkout's current branch.
 2. In the new folder, run `nexus workspace create`. When the site has its workspace switch
    on, Nexus makes the workspace by itself and this command reports that it exists.
 3. Run `nexus workspace wait`. It prints the URL, or says why the workspace is not isolated.
@@ -103,7 +106,8 @@ With the switch off, the artisan processes stop and the Vite dev server still st
   `nexus workspace info --json | jq '{state, runState, problem, warnings}'`.
   `nexus workspace start` starts a stopped workspace.
 - **`.env`.** Nexus writes the host, URL, port and Redis database keys of a workspace's
-  `.env` itself. Do not edit those keys. `nexus workspace env <host>` shows which keys, with
+  `.env` itself. Do not edit those keys, and do not copy the main checkout's `.env` over
+  the workspace's file. `nexus workspace env <host>` shows which keys, with
   values from the project's `.env`, so do not run it as a routine step.
 - **Database clients.** `mysql` and `psql` are in
   `~/Library/Application Support/Nexus/runtimes/<engine>/<version>/bin`, and are not on

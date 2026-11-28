@@ -363,7 +363,7 @@
         },
         "dev_server": {
             "type": "object",
-            "description": "Local development server facts for skills that drive a browser or make a second checkout (eye-verification, frontend-quality, resolve-conflicts, implement-spec). ABSENT ⇒ the skills keep their generic text (no behavior change).",
+            "description": "Local development server facts for skills that drive a browser or make a second checkout (eye-verification, frontend-quality, resolve-conflicts; implement-spec refers to it). ABSENT ⇒ the skills keep their generic text (no behavior change).",
             "additionalProperties": false,
             "properties": {
                 "current": {
@@ -407,10 +407,6 @@
                             "second_checkout": {
                                 "type": "string",
                                 "description": "How to get an isolated second checkout that this server serves: prose, or the path of a project doc. Read before making a git worktree."
-                            },
-                            "notes_doc": {
-                                "type": "string",
-                                "description": "Optional path to a project-owned doc with more server notes."
                             }
                         }
                     }

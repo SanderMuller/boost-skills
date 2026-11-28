@@ -105,13 +105,12 @@ Servers this project supports:
 When servers are listed (the list is YAML: inside a quoted value, `''` stands for one
 single quote):
 
-1. **Pick the entry.** Use the entry whose `name` equals the server on this machine. When
-   that value is `auto`, or names no entry, run each entry's `detect` command from the
-   project root, in order, and use the first that exits 0. Exit status 127 means the tool
-   was not found, not that the server is absent: apply rule 5 and run the command again.
-   When none exits 0, say that no
-   listed server serves this checkout and continue with the generic guidance in Step 3. Do
-   not guess a URL.
+1. **Pick the entry.** Use the entry whose `name` equals the server on this machine. When that
+   value is `auto`, or names no entry, run each entry's `detect` command from the project
+   root, in order, and use the first that exits 0. Exit status 127 means the tool was not
+   found, not that the server is absent: apply rule 5 and run the command again. When none
+   exits 0, say that no listed server serves this checkout and continue with the generic
+   guidance in Step 3. Do not guess a URL.
 2. **Get the URL by command.** When the entry has a `url` command, run it and use its output
    as the base URL of *this* checkout. When the output is not a URL (empty, or `null`), say
    so and do not continue with it. Never reuse a URL from memory or from another checkout,
@@ -120,8 +119,9 @@ single quote):
 3. **Every page returns 5xx.** When the entry has them, run `status`, then `restart` for the
    service that is down.
 4. **A second checkout.** When the entry has `second_checkout`, read it before you make a
-   git worktree: a plain worktree may not be served, or may share a database.
-5. Run each command as it is written, with two exceptions: fill a placeholder in angle
+   git worktree (when the value is a file path, read that file): a plain worktree may not be
+   served, or may share a database.
+5. Run each command from the project root, as it is written, with two exceptions: fill a placeholder in angle
    brackets (`<service>`), and use the tool's full path when the bare name is not found. Do
    not replace a command with a variant that prints more: the listed form is chosen to keep
    credentials out of the output.
