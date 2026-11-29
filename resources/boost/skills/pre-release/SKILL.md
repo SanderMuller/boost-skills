@@ -23,7 +23,7 @@ Activate when:
 
 Do NOT use mid-development — this is a completion-level skill.
 
-**The user cuts the tag, not you.** Tagging is irreversible-ish and a release-visibility decision the user owns. Do NOT execute `git tag` / `gh release create` / `git push --tags` yourself. The skill's job ends only once step 8b (post-tag watch) has confirmed the tag-ref and release-event workflows are green — "tag cut" is not the finish line.
+**The user cuts the tag, not you.** Tagging is irreversible-ish and a release-visibility decision the user owns. Do NOT execute `git tag` / `gh release create` / `git push --tags` yourself. The release is verified only once step 8b (post-tag watch) has confirmed the tag-ref and release-event workflows are green — "tag cut" is not the finish line. The agent's run still ends at the ready-to-tag handoff, because only the user can take the next step: see [Where the agent's run stops](#where-the-agents-run-stops).
 
 **However, the agent MUST present the explicit `gh release create` command shape in the handoff — not prose target-naming.** Prose like "target is X" leaves room for default-resolution-path traps: `gh release create <TAG>` without `--target` defaults to whichever branch the user is on, which doesn't always match the verified-sha branch. That's documented `gh` behavior, not a bug — and it has shipped broken releases when the tag-cut workflow spans multiple branches (rc-prep + main, feature + main, etc.). See "Canonical handoff command shape" below for the required format. The discipline is removing the default-resolution path, not asking the user to be careful with prose.
 
@@ -229,7 +229,7 @@ On failure:
 3. Fix with a new commit on the same branch.
 4. Push and re-run step 6 against the new HEAD.
 
-**Do NOT write release notes until CI is green.** Release notes claim "tests pass on X/Y/Z"; CI is the evidence. Skipping this step reduces downstream trust. The user creates the tag; the skill continues through step 8b.
+**Do NOT write release notes until CI is green.** Release notes claim "tests pass on X/Y/Z"; CI is the evidence. Skipping this step reduces downstream trust. The user creates the tag; step 8b runs once the tag exists.
 
 **Workflows triggered by `release` (e.g. `update-changelog`)** run AFTER tag creation, not before. They're outside this gate by design — their job is to decorate the release after it ships, not to gate whether it ships.
 
@@ -327,6 +327,23 @@ Where:
 With prose target-naming ("target is the prep branch"), a user who runs `gh release create <TAG>` without `--target` gets `gh`'s default branch, and the tag points at content that does not match the notes' verified-sha. The discipline this format encodes is: **remove default-resolution paths by surfacing the explicit-arg-shape, instead of relying on prose accuracy and user attention.**
 
 The same discipline generalizes to any agent→user handoff involving CLI commands with default-resolution: `git push` (default remote), `composer require` with version constraint (default stability resolution), `npm` / `yarn` / `pnpm` (default registry), and so on. The principle: any command with a default that could resolve differently in agent context vs user context must be shown with the relevant flag explicit.
+
+#### Where the agent's run stops
+
+The skill has two endpoints. The agent reaches one of them in each run:
+
+1. **Handed off** — the 8a gate printed `OK to tag`, and the agent presented the canonical handoff command. The tag does not exist yet.
+2. **Verified** — the tag exists, and step 8b is green.
+
+At the handoff, the agent's part is complete. Stop the run there. Do not wait for the tag, do not poll for it, and do not report the skill as unfinished. Step 8b stays open for a later turn.
+
+A goal, a stop hook, or another completion condition that names this skill is met at the handoff. Such a condition cannot require the tag, because only the user cuts it. Do not cut the tag to meet a condition: a goal or a hook is not the user's approval. End the handoff message with this status line, so a condition check can read the state from the transcript:
+
+```text
+Pre-release status: HANDED OFF — 8a printed OK to tag <TAG> at <SHA>. The agent's part is done. Step 8b runs after the user cuts the tag.
+```
+
+When the user reports the tag, or the skill runs again for the same version, check the remote first with `git ls-remote --tags origin <TAG>`. When the tag exists, go straight to step 8b. When it does not, re-run 8a before you present the handoff again.
 
 ### 8. Pre-tag gate + post-tag watch (the step a broken release lacked)
 
@@ -430,7 +447,7 @@ Wait until terminal. If red:
 2. If the failure reveals a real bug (not just flake): fix on `main`, cut a follow-up patch release. Do not rewrite the tag.
 3. If `update-changelog` failed: `CHANGELOG.md` won't be prepended — re-run the workflow once the underlying cause is fixed, or prepend the entry manually (rare).
 
-**Rule:** the skill is not "done" until 8b goes green. "Tag cut" is not the finish line; "tag-ref CI green + release-event workflows green" is.
+**Rule:** the release is not verified until 8b goes green. "Tag cut" is not the finish line; "tag-ref CI green + release-event workflows green" is. Before the tag exists, the agent's run ends at the handoff — see [Where the agent's run stops](#where-the-agents-run-stops).
 
 ## Quick Reference
 
@@ -460,5 +477,6 @@ Wait until terminal. If red:
 - **A pre-existing or placeholder notes file is "no notes," not "draft ready."** If `internal/release-notes-<version>.md` already exists before CI is green (recycled from a prior version, or pinning a placeholder/`TODO`/`REPIN` SHA), DELETE it and redraft against the real green SHA — never edit it in place. Editing a carried-over file "to fix the content" pre-green is the rationalisation that has shipped a broken release: the file looks ready, the handoff overstates readiness, and the placeholder SHA defeats the 8a gate.
 - **In a PR-based release, merge first, then notes, then tag.** A green feature-branch CI is not the release gate; the tag is cut from the release branch, so re-run step 6 on the post-merge commit. Drafting notes or handing off a tag while the PR is open has pointed a tag at pre-feature `main` — a green-but-empty release that still resolved on Packagist for dependents.
 - **The agent runs the 8a gate before presenting the tag handoff and refuses on failure** — it is not solely a user-run step. The handoff message is a readiness claim; an unverified handoff is how the user ends up tagging an unready state. 8a check D is the backstop: it refuses the tag while the release's PR is not `MERGED` (or, with no PR, when no commit exists since the last tag), even if every other check passes.
+- **The handoff ends the agent's run.** A goal or stop-hook condition that names this skill is met at the handoff, with its status line. Never cut the tag to meet one. Run 8b in the turn after the tag exists.
 - Step 8 closes the gap that has shipped broken releases before. 8a re-verifies the live remote tip (`git ls-remote`, not the cached `origin/main`) so a concurrent push can't slip a stale commit through. 8b uses `--commit "$TAG_SHA"` + a jq filter on `headBranch == $TAG` (not `--branch "$TAG"`, whose tag-ref semantics are undocumented and unreliable) so the tag-ref `on: push` re-fires and `on: release` decorators are both caught. Run both every time, even for one-commit patch releases.
 - `pest --parallel` on Windows `prefer-lowest` has a known FS race around non-atomic ops like `rename()`. Do not assume local parallel-pest green proves CI-matrix green. Step 6 + 8b are the authoritative test gates.
