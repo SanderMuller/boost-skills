@@ -87,13 +87,23 @@ seeded), name the deferral in a NOT-VERIFIED list rather than reporting an unqua
   enabled, so make the fixture sufficient first: run its migration, set the flag/field on a
   seeded record, rebuild the frontend bundle if JS/CSS changed. Verify behaviour, not just
   geometry; revert seeded test data after.
+- **Drive the personas when the project has them.** When the project ships a persona model
+  (conventionally `docs/quality/personas.md`, with persona-tagged stories beside it), search
+  the stories for the changed surface and add each match's expected behaviour, edge cases,
+  and feared failure to the checklist. Drive the browser as the personas they tag, logged in
+  as each one, with its role, device, and locale. Drive at least the persona that uses the
+  surface most, and one role that must be refused. Do not drive a story marked as not built
+  (for example `GAP`) as if it shipped. Persona labels stay out of the PR and the issue.
+  The persona pass in [`references/break-it.md`](references/break-it.md#the-persona-pass)
+  lists the set-ups.
 - When the change has an approved design, verify it **per element** and assert computed values
   rather than eyeballing the whole image — see
   [`references/design-verification.md`](references/design-verification.md).
 - Here the browser pass is one step of the gate; when a change deserves a full, mandatory
-  browser pass — resolving the testables from the PR/issue/spec, driving every one, and
-  publishing the proof screenshots to the PR or issue — run that as its own flow rather than
-  ad hoc: the `eye-verification` skill (`/eye-verification`), where the project ships it.
+  browser pass — resolving the testables from the PR/issue/spec and the persona model,
+  driving every one, trying to break the change, and publishing the proof screenshots to the
+  PR or issue — run that as its own flow rather than ad hoc: the `eye-verification` skill
+  (`/eye-verification`), where the project ships it.
 
 See the `javascript` guideline ("Eye-verify frontend changes" and "Verify against the design, per element") for the why.
 

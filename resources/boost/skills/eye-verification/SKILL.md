@@ -1,6 +1,6 @@
 ---
 name: eye-verification
-description: "Command-only — invoke with `/eye-verification`; never activates on its own. Drives a frontend change in a real browser as the whole job, not one step of a quality gate: resolves the testables (PR body, tracker issue, spec edge cases, or gathered from the diff), executes each one against a running app, then stores the proof screenshots durably and attaches them to the PR/issue that exists. Reports Pass / Fail / NOT VERIFIED per testable with evidence."
+description: "Command-only — invoke with `/eye-verification`; never activates on its own. Drives a frontend change in a real browser as the whole job, not one step of a quality gate: resolves the testables (PR body, tracker issue, spec edge cases, or gathered from the diff), executes each one against a running app, drives the change as each persona it touches when the project ships a persona model, then attacks the change to find edge cases that break it, stores the proof screenshots durably and attaches them to the PR/issue that exists. Reports Pass / Fail / NOT VERIFIED per testable and a result per attack, with evidence."
 argument-hint: "[issue key | PR number | nothing → autodetect from branch]"
 disable-model-invocation: true
 metadata:
@@ -27,7 +27,9 @@ run, fault injection, and the shipped Playwright harness (`scripts/screenshot.mj
 [`references/eye-verify.md`](../frontend-quality/references/eye-verify.md) and
 [`scripts/README.md`](../frontend-quality/scripts/README.md) before driving anything, and
 [`references/design-verification.md`](../frontend-quality/references/design-verification.md)
-when the testable is fidelity to an approved design. Do not hand-roll browser automation.
+when the testable is fidelity to an approved design. Read
+[`references/break-it.md`](../frontend-quality/references/break-it.md) before Step 2b and
+Step 4b. Do not hand-roll browser automation.
 
 ## Non-negotiable — the browser pass actually happens
 
@@ -39,6 +41,14 @@ when the testable is fidelity to an approved design. Do not hand-roll browser au
   that wasn't observed. A *single* testable that can't be driven (needs a real external
   service, another tenant) is different — that one is reported NOT VERIFIED with its reason,
   and the rest still get driven.
+- **A persona model is not optional.** When the project ships one, the browser pass drives
+  the change as the personas it touches: logged in as their role, on their device and entry
+  channel, with their data. A testable written in a persona's name but driven as the default
+  user does not count. A persona that cannot be set up locally is NOT VERIFIED with its
+  reason, never skipped in silence.
+- **Confirming is not breaking.** The testables show the change does what it must. Step 4b
+  then tries to break it. A run with no break attempt is not done, even when every testable
+  passed.
 - **Captured is not published.** A screenshot that proves a testable is evidence for the
   reviewer and QA, not a temp file. A shot left at an untracked local path that never
   reaches the PR/issue is a failure of this command — see Step 5.
@@ -88,10 +98,63 @@ from the branch name, and the PR for the current branch through the host's CLI (
    do not silently invent one happy-path check and call it covered.
 
 State which source the testables came from, and merge an edge case in from a second source
-when it adds coverage (PR steps plus an issue edge case the PR omitted). If the project
-ships durable quality docs (known behaviours, personas, regression contracts), pull the
-entries matching the changed surfaces and add them — a broken durable contract is a failure
-just as much as a change-specific testable.
+when it adds coverage (PR steps plus an issue edge case the PR omitted).
+
+## Step 2b — Add the durable contracts and the persona testables
+
+Run this step whatever source Step 2 stopped at. The chain above ends at the first source
+that yields testables, so a PR with test steps would otherwise hide the stories and the
+personas.
+
+The project's durable quality docs hold them, when it ships any: conventionally a persona
+model at `docs/quality/personas.md`, persona-tagged stories beside it, and other contracts
+(known behaviours, regression contracts). When the project ships none, skip this step, say so
+in the report, and do not invent personas. Pull only the entries that match the changed
+surfaces. Never load the whole model.
+
+When the model exists, this step is required, and so is a browser pass for each persona it
+picks (Step 4). Pick at least the persona that uses the changed surface most, and one role
+that must be refused from it. When the model has no row for the users of the changed
+surface, drive the closest persona and report the missing row as a model gap.
+
+- **Stories.** Search the stories for the changed surfaces. Each matching story adds its
+  expected behaviour (the durable contract the change must not break), its edge cases, and
+  its feared failure as testables. A broken story is a Fail, the same as a broken
+  change-specific testable. Note the ID of each story you checked.
+- **Gap markers.** A model can mark a story, or part of one, as not built yet (for example
+  `GAP` or `PARTIAL`). Do not drive a gap as if it shipped. Drive only the built part, and
+  list the gap in the report as known, not as a Fail.
+- **Model drift.** The code can ship past the model: a story says a thing is not built and
+  the code has it, or the reverse. When the diff did not cause the difference, report it as
+  drift for the owner of the model. It is not a Fail of this change, and the skill does not
+  edit the model.
+- **Personas.** Take the personas from the matching stories' tags and from the spec's
+  `**Personas:**` line. When neither exists, read the model and keep each persona whose feared
+  failure this change could cause. Do not take the whole grid. Beyond the two required
+  personas, drop a persona that does not change an assertion. When the PR or the issue names a user type in everyday words
+  ("a power user", "a guest"), map it through the model's own label table when it has one.
+  Do not make a new persona from it. The persona tells you how to drive, not only what to
+  check:
+  - a **role** → drive at least one role that must be refused (a lower role, an account with
+    the feature off), not only the role that is allowed;
+  - an **entry channel** (how the user reaches the surface: typed in, started from another
+    system, a link with parameters, an embedded widget) → drive each channel the story tags,
+    because each one fills the state in a different way;
+  - a **composite persona** (a set of traits that occur together, such as keyboard only on a
+    multi-step form) → drive the whole flow as that composite, not one trait alone. Prefer the
+    model's composites as fixtures, then check that their traits cover the story's tags;
+  - a **state or intent** (a returning user, a retry, a user who tries to get round a rule) →
+    drive the integrity probes: resume, submit again, a second tab, a direct request.
+- **High-risk crossings.** When the model lists crossings of personas and conditions that
+  carry the worst risk, drive each crossing that the change touches.
+- **One testable per feared failure.** Write it as what that person does and sees, with an
+  expected result. For example: "a user with read-only access opens the edit URL directly
+  and gets a refusal, not the form". Add the set-up that makes the persona different (role,
+  keyboard only, narrow viewport, locale) as a prerequisite of that testable. The persona
+  pass in [`references/break-it.md`](../frontend-quality/references/break-it.md#the-persona-pass)
+  lists the set-ups.
+- List these testables with the others, so the user sees the full coverage before the
+  browser pass starts.
 
 ## Local dev server
 
@@ -142,6 +205,11 @@ are login, serving/building the app, and data seeding — meet them before drivi
   For the URL of this checkout, see **Local dev server** above.
 - **Auth** — the harness's `scripts/auth-capture.mjs` saves a session the probes reuse via
   `--storage-state`; re-run it if a probe lands on the login page.
+- **One session per persona.** Capture a separate storage state for each persona from Step
+  2b (for example `.auth/<persona>.json`), with a local user that has that persona's role and
+  settings. Use the model's composite fixtures when it names them. When no local user fits a
+  persona, make one in the local database and list it in the report, or ask the user. Never
+  drive a persona's testable with another persona's session.
 - **Data** — put the app into the state that reveals the change (run the migration, set the
   flag/field on a seeded record, seed at least two rows for any list surface). Revert seeded
   test data afterwards. Never point verification at a shared/production database, and never
@@ -153,6 +221,12 @@ are login, serving/building the app, and data seeding — meet them before drivi
   other visual surfaces. Assert one testable per check with an expected value, printing
   PASS/FAIL — `createChecker()` in the harness's `scripts/lib.mjs` does this; a drive-script
   that merely "ran without throwing" verifies nothing.
+- **Drive each persona as that persona.** Load its session, and set its environment before
+  the first navigation: viewport and touch for a phone user, locale and time zone for a user
+  in another language, keyboard only for a keyboard user, the entry channel the story tags.
+  Then run its testables. The persona pass in
+  [`references/break-it.md`](../frontend-quality/references/break-it.md#the-persona-pass)
+  lists the set-ups.
 - For each testable: arrange its prerequisites, perform the steps, confirm the **expected
   visible result**, then check the console for errors, warnings, and untranslated-key leaks
   (the harness's `scripts/console.mjs`, including screen-reader attributes).
@@ -164,6 +238,24 @@ are login, serving/building the app, and data seeding — meet them before drivi
 - When the testable is fidelity to an approved design, do not score the screen as one
   pass/fail — run the per-element comparison in `frontend-quality`'s
   [`references/design-verification.md`](../frontend-quality/references/design-verification.md).
+
+## Step 4b — Try to break it
+
+Step 4 drove what the change must do. Now act as a user who does something the author did
+not plan for. Follow [`references/break-it.md`](../frontend-quality/references/break-it.md):
+
+- **Derive the attacks from the diff.** List what the change takes in, stores, waits for,
+  and branches on. Pick the attack classes that hit those places: boundary and lifecycle,
+  interacting states, setting and flag combinations, time and locale, permission edges,
+  environment.
+- **Drive each attack with an expected result**, as one `check()` or one `skip()` with a
+  reason. An attack without an expected result is not a check.
+- **Cover every class or say why not.** Each class ends with a result from
+  [`references/break-it.md`](../frontend-quality/references/break-it.md#record-every-attack),
+  or as Not applicable with a reason. The pass ends when no class is open.
+- **Keep the guardrails.** Attack only local data that this run created or recorded first,
+  and restore it. No destructive database commands.
+- **Do not fix what breaks.** A break is a finding for Step 6.
 
 ## Step 5 — Store and publish the evidence
 
@@ -192,6 +284,9 @@ temp file one `git clean` from gone. Every screenshot that proves a testable mus
   later PR-creation / issue-update flow picks them up. Never leave the only copy in an
   untracked scratch path.
 
+Persona labels stay out of the PR body and the issue. Write each persona testable and each
+attack there as what the tester does and sees, never as its label from the persona model.
+
 Committing evidence, editing a PR body, and attaching to an issue are not application-code
 changes — the guardrail below permits them.
 
@@ -200,6 +295,17 @@ changes — the guardrail below permits them.
 Per testable: **Pass / Fail / NOT VERIFIED**, with the evidence that proves it (the
 DOM/console excerpt or the stored screenshot). Then:
 
+- **Break attempts, apart from the testables.** Per attack class: what you tried, and the
+  result — Pass, Fail, Pre-existing, Unspecified, or Not applicable with its reason (the
+  results are defined in
+  [`references/break-it.md`](../frontend-quality/references/break-it.md#record-every-attack)).
+  A Fail is caused by this diff. A break that also happens on the base branch is
+  Pre-existing and goes to follow-ups. An Unspecified result is a question for the author.
+  State a cause only when you traced it to the code; otherwise mark it `NEEDS-CONFIRMATION`.
+- **Durable contracts**: the IDs of the stories you checked, the known gaps you skipped, and
+  any model drift.
+- **Per persona**: why you picked it, the session and environment you drove it with, and
+  the result of each of its testables. Or say that the project ships no persona model.
 - List every testable that could **not** be executed and why. Silent truncation reads as
   "covered everything" when it didn't.
 - For each failure, give a concrete repro (steps, expected, actual) so it can be turned into
