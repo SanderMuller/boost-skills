@@ -1,5 +1,12 @@
 # Upgrading
 
+## From 2.64.x to 2.65.0 (eye-verify harness — no floor change)
+
+**Not breaking for the skills. The `boost-core` floor stays `^1.6`.** Two harness changes can change the result of a drive-script that imports `frontend-quality`'s `scripts/lib.mjs`:
+
+- **`withFailedRoute()` throws when no request matched its pattern.** Before, a fault that never fired returned silently, so the checks inside it passed on the real response. Fix the pattern, or create the context with `serviceWorkers: 'block'` when a service worker answers the request. Wrap the call in `checker.attempt()` to record the throw as a check that could not run.
+- **`checker.ok` and `summarize().ok` are `false` when a check could not run.** The new `checker.attempt()` records a check that threw. When no check failed, `summarize()` then sets exit code 2.
+
 ## From 2.63.x to 2.64.0 (local dev server conventions — no floor change)
 
 **Not breaking. The `boost-core` floor stays `^1.6`.**
