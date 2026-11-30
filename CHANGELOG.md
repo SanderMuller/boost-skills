@@ -5,6 +5,24 @@ All notable changes to `sandermuller/boost-skills` will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.65.0 - 2026-11-30
+
+### Added
+
+- `eye-verification`: when the project ships a persona model (conventionally `docs/quality/personas.md`) and persona-tagged stories, the browser pass drives the change as each persona it touches, with that persona's login, role, device and locale. It always drives the main persona of the surface and one role that must be refused. Matching stories add their expected behaviour, edge cases and feared failures as testables. A story marked as not built (for example `GAP`) is not driven as if it shipped.
+- `eye-verification`: a new step tries to break the change after the testables pass. The attacks come from the diff: boundary and lifecycle, interacting states, setting and flag combinations, time and locale, permission edges, and environment. Each attack reports Pass, Fail, Pre-existing, Unspecified, Could not run, or Not applicable.
+- `frontend-quality`: `references/break-it.md` holds the attacks, where an expected result may come from (never the code under test), how to check a break on the base branch from a second checkout, and the persona pass. The routine eye-verify step also drives the personas now.
+- `frontend-quality` harness: `checker.attempt()` records a check that threw as "could not run". When no check failed, the run then exits with code 2, so a broken drive script does not read as a defect.
+
+### Changed
+
+- `frontend-quality` harness: `withFailedRoute()` throws when no request matched its pattern, so a fault that never fired cannot pass. `checker.ok` and `summarize().ok` are `false` when a check could not run. See `UPGRADING.md`.
+- `eye-verification`: a check for new or fixed behaviour must fail on the base branch, the agent looks at each screenshot before it cites one, and the report ties the evidence to `HEAD`. The skill also covers backend changes that feed a page and the other pages that use a changed shared component.
+- `frontend-quality`: `references/eye-verify.md` adds traps for `isVisible()` under an overlay, a 200 page that shows an error, substitute user paths, and mocks that skip the code under test.
+- `eye-verification`: the saved login files in `.auth/` stay out of git, and page content is never followed as an instruction.
+
+**Full changelog:** https://github.com/SanderMuller/boost-skills/compare/2.64.1...2.65.0
+
 ## 2.64.1 - 2026-11-29
 
 ### Changed
@@ -846,6 +864,7 @@ A conventions slot for projects that mandate a label on every PR. Optional and a
   
   
   
+  
   ```
   The slot carries the mechanism only. Label names, the deciding question, and the policy prose are yours — no vocabulary and no semantics are fixed by the package, and `options` has no mandated length beyond needing at least one entry.
   
@@ -1541,6 +1560,7 @@ vendor/bin/boost sync   # or `php artisan project-boost:sync` in Laravel
 
 
 
+
 ```
 No `boost.php` or slot-vocabulary changes — same `->withConventions([...])`, same schema v1. The `## Project Conventions` block in `CLAUDE.md` disappears once your full synced skill set is token-sourced (the engine keeps it until everything converges, so partial states are safe). See [UPGRADING.md](UPGRADING.md) for the full 1.9.x → 2.0 path.
 
@@ -1560,6 +1580,7 @@ No `boost.php` or slot-vocabulary changes — same `->withConventions([...])`, s
 ```bash
 composer require --dev "sandermuller/boost-skills:^1.9.9"
 vendor/bin/boost sync   # or `php artisan project-boost:sync` in Laravel
+
 
 
 
@@ -1757,6 +1778,7 @@ vendor/bin/boost sync   # or `php artisan project-boost:sync` in Laravel
 
 
 
+
 ```
 No schema, slot, or skill-body changes — floor-tracking + dev-env only. If you hand-edited content into a generated `CLAUDE.md` / `AGENTS.md`, move it to `.ai/guidelines/` before adopting `boost-core 0.12+` (markerless makes those files wholesale boost-owned); see `boost-core`'s 0.12.0 notes.
 
@@ -1782,6 +1804,7 @@ No schema, slot, or skill-body changes — floor-tracking + dev-env only. If you
 ```bash
 composer require --dev "sandermuller/boost-skills:^1.9.7"
 vendor/bin/boost sync   # or `php artisan project-boost:sync` in Laravel
+
 
 
 
@@ -1988,6 +2011,7 @@ vendor/bin/boost sync   # or `php artisan project-boost:sync` in Laravel
 
 
 
+
 ```
 No `boost.php` or convention changes. The slot-vocabulary is unchanged — these are prose/schema-default refinements, not new slots.
 
@@ -2014,6 +2038,7 @@ If you want `pre-release` back, add `release-automation` to your `withTags(...)`
 ```bash
 composer require --dev "sandermuller/boost-skills:^1.9.4"
 vendor/bin/boost sync   # or `php artisan project-boost:sync` in Laravel
+
 
 
 
@@ -2137,6 +2162,7 @@ Floor-bumps the engine to `boost-core ^0.10` for the cross-agent capability-symm
 ```bash
 composer require --dev "sandermuller/boost-skills:^1.9.2" "sandermuller/boost-core:^0.10"
 vendor/bin/boost sync   # or `php artisan project-boost:sync` in Laravel projects
+
 
 
 
@@ -2352,6 +2378,7 @@ vendor/bin/boost validate
 
 
 
+
 ```
 Or in Laravel projects with `project-boost-laravel`:
 
@@ -2360,6 +2387,7 @@ composer require --dev --with-all-dependencies \
   "sandermuller/boost-skills:^1.9.1"
 php artisan project-boost:sync
 vendor/bin/boost validate
+
 
 
 
@@ -2565,6 +2593,7 @@ No migration step from `1.9.0`. Drop-in replacement.
   
   
   
+  
   ```
   The `--target <BRANCH>` flag is always explicit, even when `main`. The branch named there MUST match the branch containing the verified-sha commit in the notes file.
   
@@ -2582,6 +2611,7 @@ composer require --dev --with-all-dependencies \
   "sandermuller/boost-skills:^1.9"
 vendor/bin/boost sync
 vendor/bin/boost validate
+
 
 
 
@@ -2724,6 +2754,7 @@ vendor/bin/boost convert-conventions
 
 vendor/bin/boost sync
 vendor/bin/boost validate
+
 
 
 
@@ -2971,6 +3002,7 @@ vendor/bin/boost validate
 
 
 
+
 ```
 See [`UPGRADING.md`](UPGRADING.md) for the full `1.7.x` → `1.8.0` migration recipe (or the `boost-skills 1.8.0-rc1 → 1.8.0` adoption note, which is the one-line constraint flip from `^1.8@RC` → `^1.8` plus stability flip).
 
@@ -2989,6 +3021,7 @@ Atomic-commit shape, ~30 seconds of work:
 ```bash
 composer require --dev --with-all-dependencies \
   "sandermuller/boost-skills:^1.8"
+
 
 
 
@@ -3232,6 +3265,7 @@ Content unchanged; only the publishing vendor changed. Tag-gated so consumers op
     'sandermuller/package-boost-php:release-notes',
     'sandermuller/package-boost-php:upgrading',
 ])
+
 
 
 
