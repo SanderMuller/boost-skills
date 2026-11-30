@@ -1,8 +1,8 @@
 # Break it — an adversarial browser pass, and a persona pass
 
 > Loaded on demand by the `eye-verification` skill. The routine `frontend-quality` gate uses
-> only the persona pass, not the attacks. Read [`eye-verify.md`](eye-verify.md) first: the coverage contract, the
-> traps, and fault injection apply here unchanged.
+> only the persona pass, not the attacks. Read [`eye-verify.md`](eye-verify.md) first: the
+> coverage contract, the traps, and fault injection apply here unchanged.
 
 The testables say what the change must do. This pass looks for what it does when a person
 uses it in a way the author did not plan for. The goal is to find a defect before a user
@@ -51,6 +51,9 @@ maps back to a spec row. Time and locale, and environment, are added here.
 ### Boundary and lifecycle
 
 - Empty, whitespace only, one character, the maximum length, and one past the maximum.
+- One broken rule per probe: for each input rule, fill every other field with valid data and
+  break only that rule, then assert that rule's message. A probe that breaks two rules is
+  refused for the wrong reason, so a rule that is not enforced at all still looks green.
 - A long unbroken string (a URL or a word with no spaces) in every place the value renders:
   a table cell, a heading, a badge, a dropdown, a toast.
 - Unicode: an emoji, a combining character, right-to-left text, and text in a non-Latin
@@ -138,10 +141,19 @@ Use these when the change shows, stores, or compares a date, a time, a number, o
 - Keyboard only: reach and use every new control with `Tab`, `Shift+Tab`, `Enter`, `Space`,
   and `Escape`. Check the focus is visible and returns to a sensible place after a dialog
   closes.
+- A modal makes the page behind it inert. With the dialog open: focus starts inside it, `Tab`
+  stays inside it, the accessibility snapshot (`page.locator('body').ariaSnapshot()`) lists
+  no background controls, and a trial click on background content (`click({ trial: true })`)
+  fails. After `Escape`, focus returns to the control that opened it.
+- Touch: drive a phone user with a context that has `hasTouch: true` and `isMobile: true`,
+  and use `tap()`. A control or a piece of text that only shows on hover (row actions, a
+  tooltip, a hover menu) and cannot be reached by tap is a Fail.
 - Display preferences: `page.emulateMedia()` with `colorScheme: 'dark'`,
-  `reducedMotion: 'reduce'`, and `forcedColors: 'active'`, one check per new state. Look for
-  content that waits on an animation that never runs, focus rings and borders that vanish,
-  and colours that are hard-coded.
+  `reducedMotion: 'reduce'`, `forcedColors: 'active'`, and `contrast: 'more'`, one check per
+  new state. Look for content that waits on an animation that never runs, focus rings and
+  borders that vanish, and colours that are hard-coded. Where the change styles a state for a
+  preference, read the same computed style under both values: identical values mean the
+  stylesheet ignores the preference.
 - Offline (`context.setOffline(true)`) and a failed request (`withFailedRoute` in
   `lib.mjs`): the page shows a visible error and a way forward, then recovers. Vary the
   failure with its `status` and `body` options:
@@ -164,8 +176,10 @@ testable.
 
 1. **Pick the personas.** Take them from the tags of the matching stories and the spec's
    `**Personas:**` line. Otherwise read the model and keep only the personas whose feared
-   failure this change could cause. Do not drive the whole grid. The `eye-verification`
-   skill (Step 2b) has the full rules: gap markers, model drift, and label mapping.
+   failure this change could cause. Do not drive the whole grid. Do not drive a story the
+   model marks as not built (for example `GAP`) as if it shipped. Where the project ships
+   the `eye-verification` skill, its Step 2b adds the rules for model drift and label
+   mapping.
 2. **Become the persona.** Set up what makes that persona different, then drive the change
    as them. Examples of the set-up:
    - a role with fewer rights → log in as that role (save its session with
@@ -194,6 +208,9 @@ one of these results:
 - **Unspecified** — the change does something, but no requirement says what it must do (for
   example, the maximum length). This is a question for the author, not a Fail.
 - **Not applicable** — the class does not reach anything the diff changed. Give the reason.
+- **Could not run** — the drive threw before the check (a timeout, a crash, a fault that
+  never fired). This is a gap of the pass, not a result about the change. `attempt()` in
+  `lib.mjs` records it.
 
 **How to check the base branch.** The working tree usually holds uncommitted work, so never
 stash it, switch its branch, or reset it. Use a second checkout of the base branch, served

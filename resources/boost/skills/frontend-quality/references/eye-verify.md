@@ -39,21 +39,39 @@ anything:
 1. **Derive the checklist first.** Enumerate every testable from the ticket / PR description
    ("steps to reproduce", acceptance criteria), the change's edge cases, and — for design
    work — **every annotation on the design** (a sticky-note "clicking this also opens the
-   popup" is a requirement, not a hint). If there's no written source, gather them from the
-   diff yourself: for each changed surface, the happy path, the boundary/empty/error states,
-   the permission-denied path, and both sides of any toggle. List them so coverage is
-   visible; don't silently invent one happy-path check and call it covered.
+   popup" is a requirement, not a hint) — and **every claim the report or the PR's testing
+   section will make**: a claim with no check behind it is cut or listed as NOT VERIFIED. If
+   there's no written source, gather them from the diff yourself: for each changed surface,
+   the happy path, the boundary/empty/error states, the permission-denied path, and both
+   sides of any toggle. List them so coverage is visible; don't silently invent one
+   happy-path check and call it covered.
 2. **One assertion per testable.** A drive-script that "ran without throwing" verifies
    nothing. Assert the *expected value* and print PASS/FAIL per line. `createChecker()` in
    [`../scripts/lib.mjs`](../scripts/lib.mjs) does this — `check(name, condition, detail)`
-   per testable, then `summarize()`.
+   per testable, then `summarize()`. Wrap a drive that can throw in
+   `attempt(name, async () => condition)`: a throw (a locator timeout, a crash) is then an
+   ERROR, "the check could not run", reported as NOT VERIFIED and exit code 2 — not a FAIL
+   of the change, and not a reason to re-run until green.
+   - **Start each testable from a known state.** A check that passes only because an earlier
+     check left the state it needs proves nothing. Give each testable a fresh context, or
+     record and reset the state it needs.
+   - **The check must be able to fail.** A check for new or fixed behaviour must fail on the
+     base branch (a second checkout, never a switch of this working tree). A check that is
+     green on both sides — an assertion on something the page always shows, a selector that
+     matches an old element, a stale bundle — proves nothing about the change. A check of a
+     durable contract (a story, a regression) passes on both sides. When no base checkout can
+     be served, report the check as "not proven red", not as a plain Pass.
 3. **Mutations count.** A create/edit/delete feature is not verified by reading seeded
    state — drive create → round-trip (reload, confirm it persisted) → delete, and restore
    any seeded row you changed. Record the before-state first.
 4. **Full flows over first steps.** If the testable is "it pauses, asks each question, then
    resumes", drive *through the last step* — don't stop at "the overlay appeared", which
    silently halves the testable.
-5. **Declare the gaps.** Anything on the checklist you could not drive (needs a real API
+5. **A stand-in counts only at the real external boundary.** A mocked route or a fixture is
+   coverage only where it replaces an external dependency at the place production would
+   call it. It is not coverage where it skips our own renderer, request, persistence, or
+   job. Name each stand-in in the report, with the claim it leaves unproven.
+6. **Declare the gaps.** Anything on the checklist you could not drive (needs a real API
    key, another tenant, a manual play-through) is listed at the end as **NOT VERIFIED —
    reason**, never dropped. `checker.skip(name, reason)` records it. A green run with an
    explicit gap list is honest; an unqualified green that skipped cases is the failure mode
@@ -78,6 +96,25 @@ Portable ways a browser pass lies. Most cost a real session to diagnose once:
   jQuery/Alpine/Livewire UIs) often no-op on a synthetic `element.click()` fired from
   `page.evaluate` — the "click" runs and nothing happens. Drive through the real input layer
   (Playwright `locator.click()` / `page.keyboard.press(...)`), which dispatches trusted events.
+- **Prove the user path, not a substitute.** Use `page.evaluate` to read state after the
+  user path ran, never to call a store, a handler, or a component method as the proof. A
+  substitute entry does not cover the real one: `page.goto(url)` does not prove the in-app
+  link or the client-side route, `setInputFiles` does not prove drag and drop, and a keyboard
+  shortcut does not prove the menu item.
+- **Locate by role and accessible name.** Use `getByRole` / `getByLabel` before a CSS
+  selector or a test id. A control that cannot be found by its role and name is an
+  accessibility finding — report it; do not fall back to CSS without saying so.
+- **`isVisible()` is not "the user can use it".** Playwright counts an element at
+  `opacity:0`, off-screen, or under an overlay as visible. For a control the user must reach,
+  assert `await locator.click({ trial: true })` (runs every actionability check, including
+  "receives events", without clicking). In a `@playwright/test` spec,
+  `expect(locator).toBeInViewport()` also works. This is the z-index show-through class.
+- **A 200 page can be an error page.** A dev server can return 200 with a full-screen build
+  or runtime error overlay, and a login redirect also lands on a 200. Assert that the app's
+  own content loaded (a landmark, a heading, the app root) before any other check.
+- **Look at every screenshot.** Open each capture and confirm it shows the claimed state —
+  not a login page, an error page, a spinner, or the wrong host — before you cite it or
+  commit it. An unviewed screenshot of a broken page reads as proof.
 - **Never `waitForTimeout` across a server roundtrip.** Submit / save / delete flows race a
   fixed sleep — sometimes it's enough, sometimes not, and the flake reads as a bug. Wait on
   the *state change itself* (`page.waitForFunction(...)` keyed on the id/count you changed,
@@ -98,7 +135,8 @@ Portable ways a browser pass lies. Most cost a real session to diagnose once:
   visible-text-only scan when the leak is in an `aria-label` / `title` / `alt`. Scan for the
   project's key marker with `scripts/console.mjs --text-pattern '<regex>'` (it scans both
   rendered text and screen-reader attributes). A locally-unseeded key is expected in-review
-  state, documented — not a bug; a key that shouldn't be raw is.
+  state, documented — not a bug; a key that shouldn't be raw is. Scan for `[object Object]`
+  too: an object rendered as text, often an error message.
 
 ## Fault injection — drive the failure path too
 
@@ -109,14 +147,21 @@ a silent hang or a falsely-successful state), then clear the fault and assert re
 `withFailedRoute(page, urlPattern, action)` in `lib.mjs` does the routing:
 
 ```js
-import { withFailedRoute } from './lib.mjs';
+import { createChecker, withFailedRoute } from './lib.mjs';
 
-await withFailedRoute(page, '**/api/save', async () => {
+const checker = createChecker({ page });
+await checker.attempt('visible error on save failure', () => withFailedRoute(page, '**/api/save', async () => {
   await page.getByRole('button', { name: 'Save' }).click();
-  await page.waitForSelector('text=Could not save');   // visible error, not a hang
-});
+  return page.getByText('Could not save').waitFor({ timeout: 5000 })   // visible error, not a hang
+    .then(() => true).catch(() => false);
+}));
 // route cleared — now retry and assert it succeeds (recovery).
 ```
+
+A fault that never fired proves nothing. `withFailedRoute` throws when no request matched
+the pattern, so wrap it in `checker.attempt()`. A service worker can answer a request before
+`page.route` sees it: create the context with `serviceWorkers: 'block'` for a pass that
+injects faults.
 
 ## Promote a verified flow to a committed regression spec
 

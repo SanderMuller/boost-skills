@@ -36,11 +36,25 @@ import process from 'node:process';
 export function createChecker({ page = null, artifactsDir = 'eye-verify-artifacts', label = 'run', log = (text) => process.stdout.write(`${text}\n`) } = {}) {
     const results = [];
     const gaps = [];
+    const errors = [];
 
     function record(status, name, detail) {
         results.push({ status, name, detail });
         const mark = status === 'pass' ? 'PASS' : 'FAIL';
         log(detail ? `  ${mark}  ${name} — ${detail}` : `  ${mark}  ${name}`);
+    }
+
+    function check(name, condition, detail = '') {
+        const ok = Boolean(condition);
+        record(ok ? 'pass' : 'fail', name, detail);
+
+        return ok;
+    }
+
+    function recordError(name, err) {
+        const message = err instanceof Error ? err.message.split('\n')[0] : String(err);
+        errors.push({ name, message });
+        log(`  ERROR ${name} — NOT VERIFIED, the check could not run: ${message}`);
     }
 
     return {
@@ -49,11 +63,26 @@ export function createChecker({ page = null, artifactsDir = 'eye-verify-artifact
          * assertion (e.g. `toggle.checked === true`); pass a message either way so a
          * FAIL says what was expected. Returns the boolean so you can branch on it.
          */
-        check(name, condition, detail = '') {
-            const ok = Boolean(condition);
-            record(ok ? 'pass' : 'fail', name, detail);
+        check,
 
-            return ok;
+        /**
+         * Run one testable whose drive can throw. `fn` returns the condition. A throw
+         * is recorded as an ERROR (the check could not run, exit code 2), not as a
+         * FAIL. When a timeout itself means a defect (a covered button that never
+         * becomes clickable), catch it inside `fn` and return `false`. Returns the
+         * boolean, or `false` on an error.
+         */
+        async attempt(name, fn, detail = '') {
+            let condition;
+            try {
+                condition = await fn();
+            } catch (err) {
+                recordError(name, err);
+
+                return false;
+            }
+
+            return check(name, condition, detail);
         },
 
         /**
@@ -66,25 +95,28 @@ export function createChecker({ page = null, artifactsDir = 'eye-verify-artifact
             log(`  SKIP  ${name} — NOT VERIFIED: ${reason}`);
         },
 
-        /** `true` while no check has failed. */
+        /** `true` while no check has failed and every check could run. */
         get ok() {
-            return results.every((result) => result.status === 'pass');
+            return errors.length === 0 && results.every((result) => result.status === 'pass');
         },
 
         /**
-         * Print the tally + the NOT-VERIFIED gap list. Captures failure artifacts
-         * when a `page` was given and something failed. Returns a summary object and
-         * sets `process.exitCode` to 1 on any failure — or when the run recorded
-         * nothing at all (no `check()` and no `skip()`): a run that asserted nothing
-         * is not a pass, so it can't green a drive-script that forgot its testables.
+         * Print the tally, the NOT-VERIFIED gap list, and the COULD-NOT-RUN list.
+         * Captures failure artifacts when a `page` was given and something failed.
+         * Returns a summary object and sets `process.exitCode` to 1 on any failure —
+         * or when the run recorded nothing at all (no `check()`, `attempt()` or
+         * `skip()`): a run that asserted nothing is not a pass, so it can't green a
+         * drive-script that forgot its testables.
+         * When no check failed but a check could not run (`attempt()`),
+         * the exit code is 2: "the harness broke", apart from "the change broke".
          */
         async summarize() {
             const passed = results.filter((result) => result.status === 'pass').length;
             const failed = results.filter((result) => result.status === 'fail').length;
-            const empty = results.length === 0 && gaps.length === 0;
+            const empty = results.length === 0 && gaps.length === 0 && errors.length === 0;
 
             log('');
-            log(`  ${passed} passed, ${failed} failed, ${gaps.length} not verified`);
+            log(`  ${passed} passed, ${failed} failed, ${errors.length} could not run, ${gaps.length} not verified`);
             if (empty) {
                 log('  NO CHECKS RECORDED — a run that asserted nothing is not a pass (coverage contract).');
             }
@@ -92,6 +124,12 @@ export function createChecker({ page = null, artifactsDir = 'eye-verify-artifact
                 log('  NOT VERIFIED (gaps — turn each into a QA testable):');
                 for (const gap of gaps) {
                     log(`    - ${gap.name}: ${gap.reason}`);
+                }
+            }
+            if (errors.length > 0) {
+                log('  COULD NOT RUN (harness errors — fix the drive, then run these again):');
+                for (const error of errors) {
+                    log(`    - ${error.name}: ${error.message}`);
                 }
             }
 
@@ -105,9 +143,11 @@ export function createChecker({ page = null, artifactsDir = 'eye-verify-artifact
 
             if (failed > 0 || empty) {
                 process.exitCode = 1;
+            } else if (errors.length > 0) {
+                process.exitCode = 2;
             }
 
-            return { passed, failed, empty, gaps: [...gaps], ok: failed === 0 && !empty, artifacts };
+            return { passed, failed, empty, gaps: [...gaps], errors: [...errors], ok: failed === 0 && errors.length === 0 && !empty, artifacts };
         },
     };
 }
@@ -217,24 +257,40 @@ export function capturePageIssues(page) {
  * roundtrip). A full runnable example is in ../references/eye-verify.md and
  * ../scripts/README.md.
  *
+ * Throws when no request matched `urlPattern` during `action` (a wrong pattern, or a
+ * service worker answered first — create the context with `serviceWorkers: 'block'`),
+ * so a fault that never fired cannot pass. Wrap the call in `checker.attempt()`.
+ *
  * @param {import('playwright').Page} page
  * @param {string|RegExp} urlPattern       Playwright route glob or RegExp.
  * @param {() => Promise<T>} action         Runs while the fault is active.
  * @param {object} [response]               Injected response shape.
  * @returns {Promise<T>} whatever `action` returns.
+ * @throws {Error} when no request matched `urlPattern` while `action` ran.
  * @template T
  */
 export async function withFailedRoute(page, urlPattern, action, { status = 500, contentType = 'application/json', body = '{"message":"Injected failure (eye-verify fault injection)"}' } = {}) {
+    let hits = 0;
     // Unroute by handler reference, not just pattern: `page.unroute(urlPattern)`
     // would also drop any route the drive-script already installed on the same
     // pattern, leaving the page in a different routing state than before.
-    const handler = (route) => route.fulfill({ status, contentType, body });
+    const handler = (route) => {
+        hits += 1;
+
+        return route.fulfill({ status, contentType, body });
+    };
     await page.route(urlPattern, handler);
+    let result;
     try {
-        return await action();
+        result = await action();
     } finally {
         await page.unroute(urlPattern, handler);
     }
+    if (hits === 0) {
+        throw new Error(`withFailedRoute: no request matched ${String(urlPattern)}, so the fault never fired. Check the pattern, and block service workers on the context.`);
+    }
+
+    return result;
 }
 
 /**

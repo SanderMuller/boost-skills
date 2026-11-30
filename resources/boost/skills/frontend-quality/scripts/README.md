@@ -25,9 +25,12 @@ Emitted assets carry no executable bit — always invoke via `node <script>`.
 | `screenshot.mjs` | Navigate to a URL, optionally crop to a `--selector` with ≥15px padding (clamped to the page), save a PNG. Backs the design-verification capture step. |
 | `console.mjs` | Load a URL and record console errors/warnings, uncaught page errors, the main-document status, and failed requests. `--text-pattern` scans a project-supplied leak regex (e.g. untranslated-key markers) across **both** rendered text and screen-reader attributes (`aria-label`, `title`, `alt`, `placeholder`). `--axe` runs an axe-core accessibility/contrast pass. `--fail-on-error` exits non-zero when the page is not clean: console/page errors, leaks, serious/critical axe violations, a main-document ≥400 (wrong-host / dead page), or a failed application request (xhr/fetch). Every failed request (any type) is listed in `failedRequests` for inspection. |
 | `auth-capture.mjs` | Open a **headed** browser, let a human log in by hand, and save a Playwright `storageState.json` when the login-complete signal is reached. The portable auth seam — it knows nothing about any login form. |
-| `lib.mjs` | Not a runnable script — helpers a project's own drive-script imports: `createChecker()` (the coverage contract — PASS/FAIL per testable, a NOT-VERIFIED gap list, and failure-artifact capture), `capturePageIssues()` (attach console/`pageerror`/failed-request listeners *before* `goto`), `withFailedRoute()` (fault injection — force an endpoint to fail and assert the UI recovers). Imports no browser; operates on a `page` you pass. |
+| `lib.mjs` | Not a runnable script — helpers a project's own drive-script imports: `createChecker()` (the coverage contract — PASS/FAIL per testable, a NOT-VERIFIED gap list, and failure-artifact capture), `capturePageIssues()` (attach console/`pageerror`/failed-request listeners *before* `goto`), `withFailedRoute()` (fault injection — force an endpoint to fail and assert the UI recovers; it throws when no request matched, so a fault that never fired cannot pass). `checker.attempt()` records a check that threw as "could not run" (exit code 2 when no check failed), apart from a failed check (exit code 1). Imports no browser; operates on a `page` you pass. |
 
 ## Typical flow
+
+The saved session in `.auth/` holds live cookies and tokens. Add `.auth/` to the project's
+`.gitignore` before the first capture, and never commit, attach, or upload the file.
 
 ```bash
 # 1. Authenticated app? Capture a session once (needs a display):
@@ -62,24 +65,30 @@ import { chromium } from 'playwright';
 import { createChecker, capturePageIssues, withFailedRoute } from './lib.mjs';
 
 const browser = await chromium.launch();
-const page = await (await browser.newContext({ storageState: '.auth/state.json' })).newPage();
+// Block service workers: a worker can answer a request before page.route() sees it.
+const page = await (await browser.newContext({ storageState: '.auth/state.json', serviceWorkers: 'block' })).newPage();
 const issues = capturePageIssues(page);            // BEFORE goto — catches a dead bundle
 const checker = createChecker({ page, label: 'settings' });
 
 await page.goto('https://localhost/settings', { waitUntil: 'load' });
 // issues.clean = no console/page errors, main document not ≥400, and no failed xhr/fetch:
 checker.check('page booted cleanly', issues.clean, [...issues.pageErrors, ...issues.failedRequests].join('; '));
-checker.check('save button visible', await page.getByRole('button', { name: 'Save' }).isVisible());
+// A 200 can be an error overlay or a login page: assert the app's own content first.
+checker.check('settings page rendered', await page.getByRole('heading', { name: 'Settings' }).isVisible());
+// isVisible() is true under an overlay or at opacity:0. A trial click runs the actionability checks;
+// a covered button is a defect, so a failed trial is a FAIL, not "could not run".
+const saveUsable = await page.getByRole('button', { name: 'Save' }).click({ trial: true, timeout: 5000 }).then(() => true).catch(() => false);
+checker.check('save button usable', saveUsable);
 checker.skip('email delivery', 'needs a real SMTP credential — QA testable');
 
-await withFailedRoute(page, '**/api/save', async () => {   // drive the failure path
+// withFailedRoute throws when the fault never fired; attempt() records that as "could not run":
+await checker.attempt('shows a visible error on save failure', () => withFailedRoute(page, '**/api/save', async () => {
   await page.getByRole('button', { name: 'Save' }).click();
   // wait on the state change, don't one-shot it right after the click (it races the roundtrip):
-  const errorShown = await page.getByText('Could not save').waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
-  checker.check('shows a visible error on save failure', errorShown);
-});
+  return page.getByText('Could not save').waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+}));
 
-await checker.summarize();   // prints the tally + gap list; exit code 1 on any failure
+await checker.summarize();   // tally + gap list; exit 1 on a failed check, else 2 when a check could not run
 await browser.close();
 ```
 
