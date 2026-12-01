@@ -284,30 +284,36 @@ A shot sitting at whatever local path the capture wrote it to is not evidence �
 temp file one `git clean` from gone. Every screenshot that proves a testable must be
 **stored durably** and, when a PR or issue already exists, **attached to it**.
 
-- **Store** — commit each kept shot into the repo on a stable path and naming pattern (one
-  per distinct surface or state; skip near-duplicates), redacting sensitive or personal data
-  first. Follow the project's existing convention for committed PR visuals if it has one.
-  This is the durable home even when no PR exists yet.
+- **Store** — keep one shot per distinct surface or state (skip near-duplicates), and redact
+  sensitive or personal data first. Follow the project's existing convention for PR visuals
+  if it has one. Otherwise:
+  - **PR exists, on github.com, `gh` 2.99 or later** → upload the shots to the PR body with
+    `--attach` (the `pull-requests` skill's *PR Description* section). The upload is the
+    durable home: commit nothing.
+  - **Otherwise** → commit each kept shot into the repo on a stable path and naming
+    pattern. This is the durable home even when no PR exists yet.
   - **A run that forbids commits.** When this command runs inside a process that records
     `HEAD` and forbids commits until it ends (for example a review pipeline step), do not
-    commit, amend, or push. Copy the kept shots to their final path, leave them
-    uncommitted, and say in the report that publishing waits for that process to end.
-    Until the commit exists there is no SHA, so there is no image URL either.
-- **PR exists** → embed the committed shots in the PR **body**; do not re-invent the
-  mechanism — the `pull-requests` skill's *PR Description* section covers it (a committed
-  file referenced by its commit-SHA blob URL, since base64 `data:` URIs get stripped, raw
-  hosts don't render for private repos, and a branch blob URL breaks when the branch is
-  deleted after the merge).
+    commit, amend, or push. An upload with `--attach` commits nothing, so use it when a PR
+    exists. Otherwise copy the kept shots to their final path, leave them uncommitted, and
+    say in the report that publishing waits for that process to end.
+- **PR exists** → embed the shots in the PR **body**; do not re-invent the mechanism — the
+  `pull-requests` skill's *PR Description* section covers it (an upload with `--attach`, or a
+  committed file referenced by its commit-SHA blob URL, since base64 `data:` URIs get
+  stripped, raw hosts don't render for private repos, and a branch blob URL breaks when the
+  branch is deleted after the merge).
   - When the body has no screenshot section (an older PR, or a deleted template block),
     **add the section** in its template position and fill it. A missing section is the case
     this step exists for, not an exemption.
-  - Write the body over REST, as `pull-requests` does. Then **read the body again** and
+  - Write the body over REST, as `pull-requests` does, or with `gh pr edit --attach` for an
+    upload. Then **read the body again** and
     confirm that the image URLs are in it, not only the heading. A failed `gh pr edit` leaves
     the old body in place, and an unchecked write reads as done.
-- **Tracker issue exists** → mirror the same files onto the issue so QA sees them. A private
-  repo's blob URL will not render in an external tracker — there the image has to be
-  uploaded to the issue itself.
-- **Neither yet** → leave the committed files in place and say so in the report, so the
+- **Tracker issue exists** → mirror the same files onto the issue so QA sees them. On a
+  GitHub issue, `gh issue edit <n> --attach` and `gh issue comment <n> --attach` upload them.
+  A private repo's blob URL and its `user-attachments` URL will not render in an external
+  tracker — there the image has to be uploaded to the issue itself.
+- **Neither yet** → commit the shots, leave them in place, and say so in the report, so the
   later PR-creation / issue-update flow picks them up. Never leave the only copy in an
   untracked scratch path.
 
