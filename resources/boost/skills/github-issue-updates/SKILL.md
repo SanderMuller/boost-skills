@@ -126,7 +126,7 @@ If the issue is not on any project board, skip this section. Match the target st
 2. **Check the existing description** — if present, preserve it; you will append.
 3. **Analyze the changes** — read the commit(s) or PR to understand what was implemented.
 4. **Write a user-facing description** — what users can now do, not how it was built.
-5. **Write QA testables** — actionable, checkbox-format test cases.
+5. **Write QA testables** — actionable, checkbox-format test cases, scoped by the persona model when the project ships one (see below).
 6. **Update the issue** — append via `gh issue edit`, or comment.
 7. **Move the board status** — if the issue is on a project board, discover the IDs and edit.
 
@@ -175,3 +175,9 @@ which columns it includes.
 ```
 
 Each test case should be **actionable** (clear steps), state the **expected result**, and cover **happy paths**, **failure paths**, and **edge cases** (empty, error, and boundary states). Use `- [ ]` checkboxes so QA can tick them off.
+
+**Choose the cases with the persona model.** When the project ships a persona model (conventionally `docs/quality/personas.md`, with persona-tagged stories beside it), use it to decide which cases the ticket needs. This applies with or without a project format doc. Take the personas from the spec's `**Personas:**` line and the tags of the stories that match the changed surface. When neither exists, read the model and keep each persona whose feared failure this change could cause. For each one, write the case that would catch that failure, not only the happy path. Keep the list short: drop a persona the change cannot break, and write no case for a story the model marks as not built (for example `GAP`). The model stays out of the ticket: write no persona label, axis code, or model term, and not the words "feared failure". Write what the tester does and sees. Put the set-up a persona needs (a role, a narrow viewport, a locale) under `### Prerequisites`. For example:
+
+```markdown
+- [ ] Log in as a read-only user and open the edit link directly → the page refuses access and shows no form
+```

@@ -9,7 +9,7 @@ Nexus. For another server, write an entry with the same fields.
 
 | Slot | Where to set it | Meaning |
 |---|---|---|
-| `dev_server.servers` | `boost.php`, committed | The servers the project supports, in detection order. Fields: `name`, `detect` (required), `url`, `status`, `restart`, `second_checkout`. |
+| `dev_server.servers` | `boost.php`, committed | The servers the project supports, in detection order. Fields: `name`, `detect` (required), `url`, `status`, `restart`, `errors`, `second_checkout`. |
 | `dev_server.current` | A per-developer file: `~/.config/boost/conventions.json` or `boost.local.json` (boost-core 1.15+) | The `name` of the entry this machine runs. Default `auto`: the skill runs each `detect` in order. |
 
 Put `dev_server.current` in the user file, not in `boost.local.json`: the server is a fact
@@ -29,7 +29,7 @@ which doubles them.
 
 ## Nexus
 
-Checked on Nexus 1.2.0 (macOS).
+Checked on Nexus 1.2.0 (macOS); the `errors` command on Nexus 1.3.0.
 
 ```php
 ->withConventions([
@@ -41,6 +41,7 @@ Checked on Nexus 1.2.0 (macOS).
                 'url' => 'PATH="$HOME/Library/Application Support/Nexus/bin:$PATH" nexus site info --json | jq -r .url',
                 'status' => 'PATH="$HOME/Library/Application Support/Nexus/bin:$PATH" nexus status',
                 'restart' => 'PATH="$HOME/Library/Application Support/Nexus/bin:$PATH" nexus restart <service>',
+                'errors' => 'PATH="$HOME/Library/Application Support/Nexus/bin:$PATH" nexus errors --limit 20 --json | jq -c ".errors[] | {time, level, source, message: .message[0:160]}"',
                 'second_checkout' => 'Make a Nexus workspace, not a plain worktree: make the git worktree for the revision the task needs (for a new branch: git fetch origin; git worktree add -b <branch> <path> origin/<base>); in that folder run `nexus workspace create`, then `nexus workspace wait`, which prints the URL. When wait says "not isolated": fix the cause it names, run `nexus workspace retry <host> <name>`, then wait again. Nexus writes the .env of the workspace: do not copy another .env over it.',
             ],
         ],
@@ -61,6 +62,12 @@ Why each command has this form:
   filter with `node -p "JSON.parse(require(\"fs\").readFileSync(0)).url"`.
 - **`status` and `restart`.** `nexus status` lists each service with its state and port.
   `nexus restart <service>` takes a service name from that list.
+- **`errors`.** `nexus errors` shows the newest errors of the site or workspace of the
+  current folder: the Laravel log, the PHP errors, and the requests with status 500 or
+  higher. 20 is its maximum. The full `--json` output carries the whole message and a stack
+  trace, so the `jq` filter keeps only the time, the level, the source, and the first 160
+  characters of the message, one entry per line. Each source writes its time in its own
+  format, so the skills compare whole entries, not times.
 
 ### A second checkout: a workspace
 
@@ -113,3 +120,24 @@ With the switch off, the artisan processes stop and the Vite dev server still st
   `~/Library/Application Support/Nexus/runtimes/<engine>/<version>/bin`, and are not on
   `PATH` by default. A tool that calls `mysql`, such as a schema-dump load, needs that
   folder on `PATH`.
+
+## `errors` without a server command: the Laravel log
+
+Valet has no command that prints a site's errors: its nginx and PHP-FPM logs are shared by
+every site, and it keeps no access log. For a Laravel app on such a server, read the app's
+own log:
+
+```php
+'errors' => 'tail -n 5000 "$(ls -t storage/logs/laravel*.log | head -n 1)" | grep -E "^\[[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9:.+-]+\] [A-Za-z0-9_-]+\.(ERROR|CRITICAL|ALERT|EMERGENCY):" | sed -E "s/ \{\".*//" | tail -n 20 | cut -c1-200',
+```
+
+- **The file.** `laravel*.log` covers the `single` channel (`laravel.log`) and the daily
+  files. A plain `storage/logs/*.log` can pick another channel that was written last, such
+  as a deprecations log, and then finds no error at all.
+- **The filter.** It keeps the 20 newest entries at level ERROR or higher, one line each,
+  with the time. The `sed` step cuts the JSON context Laravel appends after the message, so
+  the exception context and the stack trace do not print. The message itself can still
+  hold data, for example the SQL of a query exception; `cut` only limits its length.
+- **What it misses.** Errors before Laravel boots (a fatal or a syntax error), a 502, and a
+  timeout reach only the server's shared logs. A custom log channel or Monolog format needs
+  its own pattern.

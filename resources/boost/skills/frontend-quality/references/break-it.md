@@ -162,6 +162,38 @@ Use these when the change shows, stores, or compares a date, a time, a number, o
   - a `200` with an empty or malformed body;
   - a dropped connection: `route.abort('connectionreset')` in a `page.route()` handler.
 - Accessibility: `scripts/console.mjs --axe` on each new or changed state.
+- Layout shift: when the change adds content that loads late (a banner, an image, a list
+  that fills after a request), read the layout shift sum after the page settles, at a fixed
+  viewport, and compare it with the base branch at the same viewport. A new shift is a
+  finding. Call the value "layout shift sum", not CLS: it adds every shift, and CLS counts
+  only the worst burst. The same shift scores higher on a narrow viewport, so a number from
+  another viewport says nothing.
+
+  ```js
+  // Chromium only. Read after waiting on the settled state, never after a fixed sleep.
+  // A real click marks the shifts in the next 500 ms as input-caused, so they do not count;
+  // a synthetic click does not, so it counts shifts the user caused.
+  const readLayoutShift = (page) => page.evaluate(() => new Promise((resolve) => {
+      if (!PerformanceObserver.supportedEntryTypes?.includes('layout-shift')) {
+          resolve({ supported: false, value: null, shifts: [] });
+          return;
+      }
+      const observer = new PerformanceObserver(() => {});
+      observer.observe({ type: 'layout-shift', buffered: true });
+      const first = observer.takeRecords();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+          const entries = [...first, ...observer.takeRecords()].filter((entry) => !entry.hadRecentInput);
+          observer.disconnect();
+          resolve({
+              supported: true,
+              value: entries.reduce((sum, entry) => sum + entry.value, 0),
+              shifts: entries.map((entry) => Math.round(entry.startTime)),
+          });
+      }));
+  }));
+  ```
+
+  When `supported` is `false` (Firefox, WebKit), record the check as NOT VERIFIED, not as 0.
 
 The harness ships no flags for viewport, text size, display preferences, clock, locale,
 slow or out-of-order requests, or offline. Use the plain

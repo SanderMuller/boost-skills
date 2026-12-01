@@ -54,6 +54,8 @@ QA test cases use a **Preconditions → Steps → Expected** shape, written so a
 
 When the work is backed by a spec (see the `write-spec` skill), its `## Edge Cases` table is the source list — translate each UI-triggerable row into a QA-testable block. For a thin backlog ticket created before any spec or implementation exists, you may not know the edge cases yet; the `jira-updates` skill adds these blocks once the implementation lands.
 
+**Choose the cases with the persona model.** When the project ships a persona model (conventionally `docs/quality/personas.md`, with persona-tagged stories beside it), use it to decide which cases the ticket needs. This applies with or without a project format doc. Take the personas from the spec's `**Personas:**` line and the tags of the stories that match the changed surface. When neither exists, read the model and keep each persona whose feared failure this change could cause. For each one, write the case that would catch that failure, not only the happy path. Keep the list short: drop a persona the change cannot break, and write no case for a story the model marks as not built (for example `GAP`). The model stays out of the ticket: write no persona label, axis code, or model term, and not the words "feared failure". Write what the tester does and sees. For example: "Log in as a user with read-only access, open the edit link directly, and confirm that the page refuses access" — never "test the read-only persona". A backlog ticket written before the work is known can leave these cases to `jira-updates`.
+
 ## Required Information — Ask If Missing
 
 Before creating the issue, ensure you have:

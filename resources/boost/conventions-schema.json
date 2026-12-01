@@ -404,6 +404,10 @@
                                 "type": "string",
                                 "description": "Shell command, or a command template with a placeholder in angle brackets, that restarts the failing service."
                             },
+                            "errors": {
+                                "type": "string",
+                                "description": "Shell command that prints the newest server-side errors of the current checkout (application log, PHP errors, 5xx requests), each with its time. The browser pass reads the errors newer than its start. Pick a form that prints no request bodies or credentials."
+                            },
                             "second_checkout": {
                                 "type": "string",
                                 "description": "How to get an isolated second checkout that this server serves: prose, or the path of a project doc. Read before making a git worktree."

@@ -133,7 +133,7 @@ single quote):
 1. **Pick the entry.** Use the entry whose `name` equals the server on this machine. When that
    value is `auto`, or names no entry, run each entry's `detect` command from the project
    root, in order, and use the first that exits 0. Exit status 127 means the tool was not
-   found, not that the server is absent: apply rule 5 and run the command again. When none
+   found, not that the server is absent: apply rule 6 and run the command again. When none
    exits 0, say that no listed server serves this checkout and continue with the generic
    guidance in check 4. Do not guess a URL.
 2. **Get the URL by command.** When the entry has a `url` command, run it and use its output
@@ -146,7 +146,12 @@ single quote):
 4. **A second checkout.** When the entry has `second_checkout`, read it before you make a
    git worktree (when the value is a file path, read that file): a plain worktree may not be
    served, or may share a database.
-5. Run each command from the project root, as it is written, with two exceptions: fill a placeholder in angle
+5. **Server errors.** When the entry has `errors`, run it before the browser pass and keep
+   the output. After each testable, run it again: an entry that is not in the earlier
+   output is new. Compare whole entries, not times, because each log source writes its
+   time in its own format. A new error is a finding, even when the page looked right. Quote
+   only its time, level, source, and first line, and mask personal data in it.
+6. Run each command from the project root, as it is written, with two exceptions: fill a placeholder in angle
    brackets (`<service>`), and use the tool's full path when the bare name is not found. Do
    not replace a command with a variant that prints more: the listed form is chosen to keep
    credentials out of the output.

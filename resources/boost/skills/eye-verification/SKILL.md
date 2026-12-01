@@ -29,7 +29,9 @@ run, fault injection, and the shipped Playwright harness (`scripts/screenshot.mj
 [`references/design-verification.md`](../frontend-quality/references/design-verification.md)
 when the testable is fidelity to an approved design. Read
 [`references/break-it.md`](../frontend-quality/references/break-it.md) before Step 2b and
-Step 4b. Do not hand-roll browser automation.
+Step 4b. Do not hand-roll browser automation. When the project ships its own verification
+harness (its own drive scripts, helpers, and screenshot path), use that harness instead of
+`../frontend-quality/scripts/`, and keep the rules of this skill.
 
 ## Non-negotiable — the browser pass actually happens
 
@@ -178,7 +180,7 @@ single quote):
 1. **Pick the entry.** Use the entry whose `name` equals the server on this machine. When that
    value is `auto`, or names no entry, run each entry's `detect` command from the project
    root, in order, and use the first that exits 0. Exit status 127 means the tool was not
-   found, not that the server is absent: apply rule 5 and run the command again. When none
+   found, not that the server is absent: apply rule 6 and run the command again. When none
    exits 0, say that no listed server serves this checkout and continue with the generic
    guidance in Step 3. Do not guess a URL.
 2. **Get the URL by command.** When the entry has a `url` command, run it and use its output
@@ -191,7 +193,12 @@ single quote):
 4. **A second checkout.** When the entry has `second_checkout`, read it before you make a
    git worktree (when the value is a file path, read that file): a plain worktree may not be
    served, or may share a database.
-5. Run each command from the project root, as it is written, with two exceptions: fill a placeholder in angle
+5. **Server errors.** When the entry has `errors`, run it before the browser pass and keep
+   the output. After each testable, run it again: an entry that is not in the earlier
+   output is new. Compare whole entries, not times, because each log source writes its
+   time in its own format. A new error is a finding, even when the page looked right. Quote
+   only its time, level, source, and first line, and mask personal data in it.
+6. Run each command from the project root, as it is written, with two exceptions: fill a placeholder in angle
    brackets (`<service>`), and use the tool's full path when the bare name is not found. Do
    not replace a command with a variant that prints more: the listed form is chosen to keep
    credentials out of the output.
@@ -217,15 +224,17 @@ are login, serving/building the app, and data seeding — meet them before drivi
 - **One session per persona.** Capture a separate storage state for each persona from Step
   2b (for example `.auth/<persona>.json`), with a local user that has that persona's role and
   settings. Use the model's composite fixtures when it names them. When no local user fits a
-  persona, make one in the local database and list it in the report, or ask the user. Never
-  drive a persona's testable with another persona's session.
+  persona, follow the project's rule for test accounts. When the project has none, ask the
+  user before you create or change a user, and list each one in the report. Never drive a
+  persona's testable with another persona's session.
 - **Data** — put the app into the state that reveals the change (run the migration, set the
   flag/field on a seeded record, seed at least two rows for any list surface). Revert seeded
   test data afterwards. Never point verification at a shared/production database, and never
   run a destructive database command as setup. A local URL can still proxy to a shared or
   production backend: confirm the API host the page calls is local before you mutate data.
-- **Server log** — note the end of the app's error log before the pass, so Step 4 reads only
-  the new lines.
+- **Server log** — record the app's newest errors before the pass, so Step 4 reads only the
+  new entries. When the dev server entry has `errors`, use it (rule 5 of **Local dev
+  server**); otherwise note the end of the app's error log.
 
 ## Step 4 — Execute the browser pass (once per testable, including its edge cases)
 
@@ -279,10 +288,16 @@ temp file one `git clean` from gone. Every screenshot that proves a testable mus
   per distinct surface or state; skip near-duplicates), redacting sensitive or personal data
   first. Follow the project's existing convention for committed PR visuals if it has one.
   This is the durable home even when no PR exists yet.
+  - **A run that forbids commits.** When this command runs inside a process that records
+    `HEAD` and forbids commits until it ends (for example a review pipeline step), do not
+    commit, amend, or push. Copy the kept shots to their final path, leave them
+    uncommitted, and say in the report that publishing waits for that process to end.
+    Until the commit exists there is no SHA, so there is no image URL either.
 - **PR exists** → embed the committed shots in the PR **body**; do not re-invent the
   mechanism — the `pull-requests` skill's *PR Description* section covers it (a committed
-  file referenced by its branch blob URL, since base64 `data:` URIs get stripped and raw
-  hosts don't render for private repos).
+  file referenced by its commit-SHA blob URL, since base64 `data:` URIs get stripped, raw
+  hosts don't render for private repos, and a branch blob URL breaks when the branch is
+  deleted after the merge).
   - When the body has no screenshot section (an older PR, or a deleted template block),
     **add the section** in its template position and fill it. A missing section is the case
     this step exists for, not an exemption.
