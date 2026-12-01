@@ -31,7 +31,8 @@ when the testable is fidelity to an approved design. Read
 [`references/break-it.md`](../frontend-quality/references/break-it.md) before Step 2b and
 Step 4b. Do not hand-roll browser automation. When the project ships its own verification
 harness (its own drive scripts, helpers, and screenshot path), use that harness instead of
-`../frontend-quality/scripts/`, and keep the rules of this skill.
+`../frontend-quality/scripts/`, and keep the rules of this skill. Read the harness's own
+docs before Step 3: they hold the project's rules for serving, login, and data.
 
 ## Non-negotiable — the browser pass actually happens
 
@@ -228,7 +229,9 @@ are login, serving/building the app, and data seeding — meet them before drivi
   user before you create or change a user, and list each one in the report. Never drive a
   persona's testable with another persona's session.
 - **Data** — put the app into the state that reveals the change (run the migration, set the
-  flag/field on a seeded record, seed at least two rows for any list surface). Revert seeded
+  flag/field on a seeded record, seed at least two rows for any list surface). First read
+  the code that decides whether the surface shows content (a flag, a selection, a toggle
+  that hides rows), so that the data meets it before the first capture. Revert seeded
   test data afterwards. Never point verification at a shared/production database, and never
   run a destructive database command as setup. A local URL can still proxy to a shared or
   production backend: confirm the API host the page calls is local before you mutate data.
@@ -238,6 +241,10 @@ are login, serving/building the app, and data seeding — meet them before drivi
 
 ## Step 4 — Execute the browser pass (once per testable, including its edge cases)
 
+- **One visit per slow state.** Before you build a slow state (a reverted build, a
+  fresh seed), find on the current build what the checks need. Then capture all of it from
+  that state in one visit. A before/after comparison follows the protocol in
+  [`references/eye-verify.md`](../frontend-quality/references/eye-verify.md#one-visit-to-a-slow-state).
 - **DOM/console-first** is the primary signal; screenshots are the fallback for canvas and
   other visual surfaces. Assert one testable per check with an expected value, printing
   PASS/FAIL — `createChecker()` in the harness's `scripts/lib.mjs` does this; a drive-script
@@ -305,6 +312,7 @@ temp file one `git clean` from gone. Every screenshot that proves a testable mus
   - When the body has no screenshot section (an older PR, or a deleted template block),
     **add the section** in its template position and fill it. A missing section is the case
     this step exists for, not an exemption.
+  - When the PR template has a checkbox for UI screenshots, tick it in the same write.
   - Write the body over REST, as `pull-requests` does, or with `gh pr edit --attach` for an
     upload. Then **read the body again** and
     confirm that the image URLs are in it, not only the heading. A failed `gh pr edit` leaves

@@ -77,6 +77,26 @@ anything:
    explicit gap list is honest; an unqualified green that skipped cases is the failure mode
    this contract exists to kill.
 
+## One visit to a slow state
+
+Some states are slow to build: a reverted build, a fresh seed, a large fixture. A second
+visit to such a state for one missed detail costs as much as the first.
+
+- Find what the checks need on the cheap state first: what makes the surface show content,
+  how much data makes it overflow, and which toggles and viewports the checks use.
+- Then capture all of it from the slow state in one visit: the DOM probe, the measurements,
+  and a screenshot of each state you will cite.
+
+For a before/after comparison (a dependency upgrade, or a refactor that must not change the
+page):
+
+1. Lock every variable on both sides: the same session, data, viewport, scroll offset, and
+   selectors.
+2. Make the capture script work on the current build, and check its output.
+3. Run the same script once against the before build. Never go back to the before build to
+   find out what to capture.
+4. Compare the two outputs, not your memory of the page.
+
 ## Traps that fake a green (or a red) run
 
 Portable ways a browser pass lies. Most cost a real session to diagnose once:
