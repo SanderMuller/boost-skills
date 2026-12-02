@@ -174,18 +174,16 @@ Use this mode when the user asks to review a PR that someone else wrote and to p
 
 ### Pushing Easy Fixes
 
-This applies only when `review.offer_easy_fixes` is `true`. Step 1 runs inside step 6, before the question. Steps 2 to 6 run only after the user says yes. In these steps, `origin` is the remote that step 1 of the mode names: the remote of the repository that holds the PR. A small commit from the reviewer costs the author less than a comment round trip. The author still checks every pushed commit before the merge, so a second person sees every line.
+This applies only when `review.offer_easy_fixes` is `true`. Here "step n" is a step of this section, and "mode step n" is a step of the mode above. `origin` is the remote that mode step 1 names: the remote of the repository that holds the PR. A small commit from the reviewer costs the author less than a comment round trip. The author still checks every pushed commit before the merge, so a second person sees every line.
 
-1. **Sort the findings.** Sort only the findings that passed the step 5 filter.
+1. **Sort the findings.** Run `gh pr view <n> --json headRefName,isCrossRepository` first. When `isCrossRepository` is `true`, the head branch is in a fork: make every finding a comment and do not ask the question. Otherwise, sort only the findings that passed the mode step 5 filter.
    - **Easy fix:** one obvious correct change that changes no behaviour the author chose. For example, a typo, a missing import, a wrong docblock, or a convention that a project guideline settles.
    - **Comment:** the fix needs a trade-off, changes behaviour, design or scope, or has more than one reasonable answer. When in doubt, make it a comment.
-   - The step 5 rule still holds: fix only what this PR introduced.
-   - Run `gh pr view <n> --json headRefName,isCrossRepository`. When `isCrossRepository` is `true`, the head branch is in a fork. Make every finding a comment and do not ask the question.
-   - When the project has a PR-label policy (`pr.labels`), check whether the fixes change which label applies. An agent's fix is AI work in the PR's diff. Put the label change in the step 6 question, and change the label only when the user confirms it.
-2. **Make a second checkout at the reviewed head.** Never check out the PR branch in the current checkout, for the reasons in step 1.
-   - First compare `gh pr view <n> --json headRefOid` with `git rev-parse pr-<n>`. When they differ, the author pushed after the review: run the review again from step 1.
+   - When the project has a PR-label policy (`pr.labels`), check whether the fixes change which label applies. When the policy tags authorship, an agent's fix counts as AI work in the PR's diff. Put the label change in the mode step 6 question, and change the label only when the user confirms it.
+2. **Make a second checkout at the reviewed head.** Never check out the PR branch in the current checkout, for the reasons in mode step 1.
+   - First compare `gh pr view <n> --json headRefOid` with `git rev-parse pr-<n>`. When they differ, the author pushed after the review: run the review again from mode step 1.
    - The fix base is the full sha of `pr-<n>`. Start a new branch `review/pr-<n>` at it. Never use a local branch with the PR's branch name: it can hold unpublished commits that the push would publish.
-   - When the project lists local dev servers (`dev_server.servers`) and the matching entry has `second_checkout`, make the checkout as it says, at the fix base, on `review/pr-<n>`.
+   - When the project lists local dev servers (`dev_server.servers`) and the entry whose `detect` command exits 0 has `second_checkout`, make the checkout as it says, at the fix base, on `review/pr-<n>`.
    - Otherwise: `git worktree add -b review/pr-<n> <path> pr-<n>`.
 3. **Make and check the fixes.**
    - Keep each fix to the lines of its finding. Do not refactor around it.
@@ -198,11 +196,11 @@ This applies only when `review.offer_easy_fixes` is `true`. Step 1 runs inside s
    - The fix branch starts at the fix base, so the push is a fast-forward. The lease rejects it unless the remote branch is exactly the fix base.
    - A plain push is not enough. When the author reset the branch to an older commit, the push is still a fast-forward and brings back the commits the author dropped.
    - Never use a bare `--force`, and never a lease without the explicit sha.
-   - When the lease rejects the push, the author changed the branch. Do not rebase or cherry-pick: a rebase can bring back dropped commits, and the user confirmed the fixes against the old code. Remove the second checkout (step 6) and run the review again from step 1.
-   - When the push is rejected for another reason, for example missing permission or branch protection, stop. Remove the second checkout, and post every fix as a comment instead.
-5. **Post the review on the live head.** Your push moved the head, so skip the `git rev-parse pr-<n>` check of step 7.
+   - When the lease rejects the push, the author changed the branch. Do not rebase or cherry-pick: a rebase can bring back dropped commits, and the user confirmed the fixes against the old code. Remove the second checkout and its branch, as the cleanup in step 6 says, and run the review again from mode step 1.
+   - When the push is rejected for another reason, for example missing permission or branch protection, stop. Remove the second checkout and its branch, as the cleanup in step 6 says, and post every fix as a comment instead.
+5. **Post the review on the live head.**
    - Read the live head with `gh pr view <n> --json headRefOid`, and run `git fetch origin <headRefName>`. Without the fetch, `git show` fails on a commit that exists only on the remote.
-   - When the live head is not your last pushed commit, the author pushed after you. Check the findings against the live head, as step 7 says.
+   - When the live head is not your last pushed commit, the author pushed after you. Check the findings against the live head, as mode step 7 says.
    - Use the live head as `commit_id`. A fix can move lines, so check the `line` of each inline comment against `git show <live head>:<path>`.
    - Start the review body with the pushed fixes:
    ```text
@@ -212,12 +210,12 @@ This applies only when `review.offer_easy_fixes` is `true`. Step 1 runs inside s
    Comments:
    1. ...
    ```
-   When no comment is left, post a `COMMENT` review that only lists the pushed fixes. The step 7 event rules still hold: never `APPROVE`.
+   When no comment is left, post a `COMMENT` review that only lists the pushed fixes.
 6. **Watch CI, then clean up.**
-   - Run `gh pr checks <n> --watch`. When a check fails on a fix commit, fix or revert that commit with a new commit. Push it as step 4 says, with your last pushed commit as the fix base. Do not leave the author a red build that the reviewer caused.
+   - Run `gh pr checks <n> --watch`. When a check fails on a fix commit, fix or revert that commit with a new commit. Push it as step 4 says, with your last pushed commit as the fix base.
    - Apply a confirmed label change with `gh pr edit <n> --remove-label "<old>" --add-label "<new>"`.
    - Remove the second checkout the way its `second_checkout` text says, or with `git worktree remove <path>`. Then run `git branch -D review/pr-<n>`. Some removal commands leave the branch behind, and the next review of the same PR then fails at step 2.
-   - In the step 8 report, list each pushed commit next to the posted comments.
+   - In the mode step 8 report, list each pushed commit next to the posted comments.
 
 ## Output Format
 
