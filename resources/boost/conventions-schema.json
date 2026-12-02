@@ -436,7 +436,7 @@
                 "offer_easy_fixes": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Used by the code-review skill's 'Reviewing Someone Else's PR' mode. When false (default, and when this slot is absent), the mode never edits the PR's branch: every finding becomes a review comment. When true, the mode sorts the findings into easy fixes (one obvious correct change that changes no behaviour the author chose) and comments, and asks the user on each review whether to push the easy fixes to the PR's head branch. It pushes only after the user confirms, never with force, and lists each pushed commit in the review body. Opt in only when the team accepts a reviewer's agent committing to a colleague's branch."
+                    "description": "Used by the code-review skill's 'Reviewing Someone Else's PR' mode. When false (default, and when this slot is absent), the mode never edits the PR's branch: every finding becomes a review comment. When true, the mode sorts the findings into easy fixes (one obvious correct change that changes no behaviour the author chose) and comments, and asks the user on each review whether to push the easy fixes to the PR's head branch. It pushes only after the user confirms, only as a fast-forward onto the reviewed head (a lease on that sha), and lists each pushed commit in the review body. Opt in only when the team accepts a reviewer's agent committing to a colleague's branch."
                 }
             }
         },

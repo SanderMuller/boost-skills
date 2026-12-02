@@ -182,15 +182,29 @@ This applies only when `review.offer_easy_fixes` is `true`. Step 1 runs inside s
    - The step 5 rule still holds: fix only what this PR introduced.
    - Run `gh pr view <n> --json headRefName,isCrossRepository`. When `isCrossRepository` is `true`, the head branch is in a fork. Make every finding a comment and do not ask the question.
    - When the project has a PR-label policy (`pr.labels`), check whether the fixes change which label applies. An agent's fix is AI work in the PR's diff. Put the label change in the step 6 question, and change the label only when the user confirms it.
-2. **Make a second checkout of the head branch.** Never check out the PR branch in the current checkout, for the reasons in step 1.
-   - When the project lists local dev servers (`dev_server.servers`) and the matching entry has `second_checkout`, make the checkout as it says, on the head branch.
-   - Otherwise: `git fetch origin <headRefName>`, then `git worktree add <path> -b review-<n> origin/<headRefName>`.
+2. **Make a second checkout at the reviewed head.** Never check out the PR branch in the current checkout, for the reasons in step 1.
+   - First compare `gh pr view <n> --json headRefOid` with `git rev-parse pr-<n>`. When they differ, the author pushed after the review: run the review again from step 1.
+   - The fix base is the full sha of `pr-<n>`. Start a new branch `review/pr-<n>` at it. Never use a local branch with the PR's branch name: it can hold unpublished commits that the push would publish.
+   - When the project lists local dev servers (`dev_server.servers`) and the matching entry has `second_checkout`, make the checkout as it says, at the fix base, on `review/pr-<n>`.
+   - Otherwise: `git worktree add -b review/pr-<n> <path> pr-<n>`.
 3. **Make and check the fixes.**
    - Keep each fix to the lines of its finding. Do not refactor around it.
    - Run the project's formatter on the changed files, and the tests that cover them, in the second checkout. Delegate to `backend-quality` or `frontend-quality` where the project has them.
    - Commit with the project's commit format. Sign the commit when the repository has signing on.
-4. **Push without force.** Run `git fetch origin <headRefName>` first. When the remote branch moved, the author pushed during the review: rebase the fixes on it, and check each finding again. Then run `git push origin HEAD:<headRefName>`. Never use `--force` or `--force-with-lease` on another person's branch. When the push is rejected as not a fast-forward, fetch and rebase again. Do not force it. When it is rejected for another reason, for example missing permission or branch protection, stop: post every fix as a comment instead, and remove the local fix commits.
-5. **Post the review on the new head.** Your push moved the head, so skip the `git rev-parse pr-<n>` check of step 7. Read the new head with `git rev-parse HEAD` in the second checkout, and use it as `commit_id`. A fix can move lines, so check the `line` of each inline comment against `git show HEAD:<path>`. Start the review body with the pushed fixes:
+4. **Push only onto the reviewed head.** Push with a lease on the fix base:
+   ```bash
+   git push --force-with-lease="refs/heads/<headRefName>:<fix-base>" origin HEAD:<headRefName>
+   ```
+   - The fix branch starts at the fix base, so the push is a fast-forward. The lease rejects it unless the remote branch is exactly the fix base.
+   - A plain push is not enough. When the author reset the branch to an older commit, the push is still a fast-forward and brings back the commits the author dropped.
+   - Never use a bare `--force`, and never a lease without the explicit sha.
+   - When the lease rejects the push, the author changed the branch. Do not rebase or cherry-pick: a rebase can bring back dropped commits, and the user confirmed the fixes against the old code. Remove the second checkout (step 6) and run the review again from step 1.
+   - When the push is rejected for another reason, for example missing permission or branch protection, stop. Remove the second checkout, and post every fix as a comment instead.
+5. **Post the review on the live head.** Your push moved the head, so skip the `git rev-parse pr-<n>` check of step 7.
+   - Read the live head with `gh pr view <n> --json headRefOid`, and run `git fetch origin <headRefName>`. Without the fetch, `git show` fails on a commit that exists only on the remote.
+   - When the live head is not your last pushed commit, the author pushed after you. Check the findings against the live head, as step 7 says.
+   - Use the live head as `commit_id`. A fix can move lines, so check the `line` of each inline comment against `git show <live head>:<path>`.
+   - Start the review body with the pushed fixes:
    ```text
    Pushed directly (easy fixes). Please check these commits before the merge:
    - <short sha> <what changed and why, in one line>
@@ -200,9 +214,9 @@ This applies only when `review.offer_easy_fixes` is `true`. Step 1 runs inside s
    ```
    When no comment is left, post a `COMMENT` review that only lists the pushed fixes. The step 7 event rules still hold: never `APPROVE`.
 6. **Watch CI, then clean up.**
-   - Run `gh pr checks <n> --watch`. When a check fails on a fix commit, fix or revert that commit with a new commit. Do not leave the author a red build that the reviewer caused.
+   - Run `gh pr checks <n> --watch`. When a check fails on a fix commit, fix or revert that commit with a new commit. Push it as step 4 says, with your last pushed commit as the fix base. Do not leave the author a red build that the reviewer caused.
    - Apply a confirmed label change with `gh pr edit <n> --remove-label "<old>" --add-label "<new>"`.
-   - Remove the second checkout the way its `second_checkout` text says, or with `git worktree remove <path>` and `git branch -D review-<n>`.
+   - Remove the second checkout the way its `second_checkout` text says, or with `git worktree remove <path>`. Then run `git branch -D review/pr-<n>`. Some removal commands leave the branch behind, and the next review of the same PR then fails at step 2.
    - In the step 8 report, list each pushed commit next to the posted comments.
 
 ## Output Format
