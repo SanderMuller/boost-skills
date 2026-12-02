@@ -174,7 +174,7 @@ Use this mode when the user asks to review a PR that someone else wrote and to p
 
 ### Pushing Easy Fixes
 
-This applies only when `review.offer_easy_fixes` is `true`. Step 1 runs inside step 6, before the question. Steps 2 to 6 run only after the user says yes. A small commit from the reviewer costs the author less than a comment round trip. The author still checks every pushed commit before the merge, so a second person sees every line.
+This applies only when `review.offer_easy_fixes` is `true`. Step 1 runs inside step 6, before the question. Steps 2 to 6 run only after the user says yes. In these steps, `origin` is the remote that step 1 of the mode names: the remote of the repository that holds the PR. A small commit from the reviewer costs the author less than a comment round trip. The author still checks every pushed commit before the merge, so a second person sees every line.
 
 1. **Sort the findings.** Sort only the findings that passed the step 5 filter.
    - **Easy fix:** one obvious correct change that changes no behaviour the author chose. For example, a typo, a missing import, a wrong docblock, or a convention that a project guideline settles.
