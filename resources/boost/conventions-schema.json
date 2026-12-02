@@ -420,7 +420,7 @@
         "review": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Optional PR review-feedback conventions, consumed by the pr-review-feedback skill. ABSENT ⇒ built-in defaults: the built-in bot-reviewer set and the colleague gate ON (a human colleague's threads are never auto-acted on).",
+            "description": "Optional PR review conventions, consumed by the pr-review-feedback skill and the code-review skill's 'Reviewing Someone Else's PR' mode. ABSENT ⇒ built-in defaults: the built-in bot-reviewer set, the colleague gate ON (a human colleague's threads are never auto-acted on), and no easy-fix offer (the review mode never edits the PR's branch).",
             "properties": {
                 "bot_reviewers": {
                     "type": "array",
@@ -432,6 +432,11 @@
                     "type": "boolean",
                     "default": true,
                     "description": "When true (default, and when this slot is absent), threads containing any human-colleague comment are NEVER auto-acted on — the skill evaluates, presents a recommendation, and lets the user decide whether to apply, reply, or resolve. When false, the skill may auto-handle colleague threads the same way it handles bot threads (full automation) — opt in only when the team accepts the agent acting on human review comments without a confirmation step. Bot-thread auto-handling is unaffected either way."
+                },
+                "offer_easy_fixes": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Used by the code-review skill's 'Reviewing Someone Else's PR' mode. When false (default, and when this slot is absent), the mode never edits the PR's branch: every finding becomes a review comment. When true, the mode sorts the findings into easy fixes (one obvious correct change that changes no behaviour the author chose) and comments, and asks the user on each review whether to push the easy fixes to the PR's head branch. It pushes only after the user confirms, never with force, and lists each pushed commit in the review body. Opt in only when the team accepts a reviewer's agent committing to a colleague's branch."
                 }
             }
         },
