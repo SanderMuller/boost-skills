@@ -46,7 +46,7 @@ Any output — stop and have the user commit or stash before merging. This is no
 
 **Asked to sync a pull request whose head is not checked out?** Read its branches with `gh pr view <number> --json headRefName,baseRefName`. When this checkout passes the clean-tree check above, run `gh pr checkout <number>` here: its tool caches (installed dependencies, a static-analysis result cache) are warm. Use a worktree only when this checkout holds other work or must stay on its branch:
 
-When the project lists local dev servers, first find the entry whose `detect` command exits 0 in this checkout (exit 127 means the tool was not found: run it by its full path). When that entry has `second_checkout`, follow it for how to make the checkout, and keep the revision of the command below (the pull request's head): a plain worktree may not be served, or may share a database.
+When the project lists local dev servers, first pick the entry. Server on this machine: <!--boost:conv path="dev_server.current" mode="inline"-->auto<!--boost:conv:end-->. Use the entry whose `name` equals that value. When the value is `auto`, or names no entry, use the first entry whose `detect` command exits 0 in this checkout (exit 127 means the tool was not found: run it by its full path). When that entry has `second_checkout`, follow it for how to make the checkout, and keep the revision of the command below (the pull request's head): a plain worktree may not be served, or may share a database.
 
 ```boost:conv
 <!--boost:conv path="dev_server.servers" mode="yaml"-->none listed — a plain git worktree is enough<!--boost:conv:end-->

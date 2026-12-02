@@ -185,13 +185,13 @@ This applies only when `review.offer_easy_fixes` is `true`. Here "step n" is a s
 2. **Make a second checkout at the reviewed head.** Never check out the PR branch in the current checkout, for the reasons in mode step 1.
    - First compare `gh pr view <n> --json headRefOid` with `git rev-parse pr-<n>`. When they differ, the author pushed after the review: run the review again from mode step 1.
    - The fix base is the full sha of `pr-<n>`. Start a new branch `review/pr-<n>` at it. Never use a local branch with the PR's branch name: it can hold unpublished commits that the push would publish.
-   - When the project lists local dev servers (`dev_server.servers`) and the entry whose `detect` command exits 0 has `second_checkout`, make the checkout as it says, at the fix base, on `review/pr-<n>`.
+   - When the project lists local dev servers (`dev_server.servers`), pick the entry first. Server on this machine: <!--boost:conv path="dev_server.current" mode="inline"-->auto<!--boost:conv:end-->. Use the entry whose `name` equals that value. When the value is `auto`, or names no entry, use the first entry whose `detect` command exits 0. When the entry has `second_checkout`, make the checkout as it says, at the fix base, on `review/pr-<n>`.
    - Otherwise: `git worktree add -b review/pr-<n> <path> pr-<n>`.
    - A worktree shares the `pr-<n>` branch of mode step 1. A separate clone does not. In a clone, first run `git fetch origin "+pull/<n>/head:pr-<n>"`, and check that `git rev-parse pr-<n>` is still the fix base. When it is not, the author pushed: remove the clone and run the review again from mode step 1. Then run `git switch -c review/pr-<n> <fix-base>`.
 3. **Make and check the fixes.**
    - Keep each fix to the lines of its finding. Do not refactor around it.
    - Run the project's formatter on the changed files, and the tests that cover them, in the second checkout. Delegate to `backend-quality` or `frontend-quality` where the project has them.
-   - Commit with the project's commit format. Sign the commit when the repository has signing on.
+   - Commit with the project's commit format. Add the agent's co-author trailer when the project's commits use one: the commit carries the reviewer's git identity, so the trailer is the only mark of AI work. Sign the commit when the repository has signing on.
 4. **Push only onto the reviewed head.** Push with a lease on the fix base:
    ```bash
    git push --force-with-lease="refs/heads/<headRefName>:<fix-base>" origin HEAD:<headRefName>
@@ -215,7 +215,7 @@ This applies only when `review.offer_easy_fixes` is `true`. Here "step n" is a s
    ```
    When no comment is left, post a `COMMENT` review that only lists the pushed fixes.
 6. **Watch CI, then clean up.**
-   - Run `gh pr checks <n> --watch`. When a check fails on a fix commit, fix or revert that commit with a new commit. Push it as step 4 says, with your last pushed commit as the fix base.
+   - Run `gh pr checks <n> --watch`. When a check fails on a fix commit, revert that commit with a new commit, without a question. A new fix with new code is a change the user did not confirm: show it, and push it only after the user confirms. Push either one as step 4 says, with your last pushed commit as the fix base.
    - Apply a confirmed label change with `gh pr edit <n> --remove-label "<old>" --add-label "<new>"`.
    - Remove the second checkout the way its `second_checkout` text says, or with `git worktree remove <path>`. After a worktree, run `git branch -D review/pr-<n>` in the checkout that made it. Some removal commands leave the branch behind, and the next review of the same PR then fails at step 2. A clone takes its branches with it.
    - In the mode step 8 report, list each pushed commit next to the posted comments.
