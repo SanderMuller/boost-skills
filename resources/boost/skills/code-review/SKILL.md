@@ -2,6 +2,8 @@
 name: code-review
 description: "Structured review of recent code changes across functionality, UX/UI, design, code quality, security, testing — produces a prioritized findings list, and for someone else's PR can verify, filter and post them as one GitHub review. Activates when: the user asks to review implementation, review changes, review code, audit code, check for improvements, review a PR and post the findings, or when user mentions: review, audit, improvements, code quality, code review, post review comments, request changes."
 argument-hint: [file path, feature name, or description of changes]
+metadata:
+  schema-required: "^1"
 ---
 
 # Code Review
