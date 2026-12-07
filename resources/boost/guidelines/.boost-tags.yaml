@@ -7,6 +7,7 @@
 # This sidecar exists because guideline files stay frontmatter-free for
 # laravel/boost compatibility — tags cannot live in the file itself. The
 # manifest is inert on boost-core < 0.6.0 and under laravel/boost.
+agent-session-line.md: "agent-session-line"
 conventional-commits.md: "conventional-commits"
 database-safety.md: "database"
 javascript.md: "frontend"

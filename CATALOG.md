@@ -56,6 +56,7 @@ Most content is universal. The rest carries **capability tags** — a project de
 
 | Tag                  | Meaning                                                     | Owner               |
 |----------------------|-------------------------------------------------------------|---------------------|
+| `agent-session-line` | opt-in — end an agent-opened PR body with a line that names the agent session and workspace | `boost-skills` |
 | `boost-extension`    | opt-in — extending boost-core (custom skills + FileEmitters) | `package-boost-php` |
 | `conventional-commits` | opt-in — commit headers and PR titles follow Conventional Commits | `boost-skills` |
 | `database`           | project has a database                                      | `boost-skills`      |
@@ -81,6 +82,7 @@ A second sidecar, `.boost-user-scope.yaml`, lists the guidelines that hold in an
 
 | Guideline                        | What it covers                                                                          | Tags       |
 |-----------------------------------|------------------------------------------------------------------------------------------|------------|
+| `agent-session-line`              | End an agent-opened PR body with one line naming the Claude Code session and the Nexus or Polyscope workspace. | `agent-session-line` (opt-in) |
 | `ask-user-question`               | Avoid first/second-person pronouns in AskUserQuestion payloads — name the actor instead. | —          |
 | `conventional-commits`            | Commit headers and PR titles are Conventional Commits; the PR title is the squash commit. | `conventional-commits` (opt-in) |
 | `database-safety`                 | Never run destructive database commands; treat the test database as test-runner-owned.   | `database` |
