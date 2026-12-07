@@ -33,6 +33,7 @@ Everything `sandermuller/boost-skills` ships: skills, tags, guidelines and subag
 | `php-generics`         | Docblock generics and shapes: name a repeated `array{...}`, bind a generic base, type a class name.  | `php`           |
 | `pr-review-feedback`   | Apply PR review comments, evaluating each critically before acting.                                  | `github`        |
 | `pre-release`          | Pre-push gauntlet: Rector, Pint, full test suite, PHPStan, and a doc-staleness audit (README, docs site, `.ai/`). | `php` `github` `release-automation` |
+| `production-queries`   | Hand over production SQL that does not lock the app's rows, warn that a client timeout does not stop the query, and find and stop a query that blocks the app. MySQL and PostgreSQL. | `database`      |
 | `promptimize`          | Turn a rough prompt into one optimized, model-agnostic prompt — close gaps, fact-check against the codebase, rewrite, return only the prompt. | —               |
 | `prune-tests`          | Command-only (`/prune-tests`): audit a PHPUnit or Pest suite for low-value tests, refute each deletion independently, remove the rest and prove the result. | `php`           |
 | `pull-requests`        | Create and manage your own GitHub PRs via `gh`: write the description, verify, route by risk.        | `github`        |
@@ -87,6 +88,7 @@ A second sidecar, `.boost-user-scope.yaml`, lists the guidelines that hold in an
 | `laravel-helpers`                 | Laravel `Context` for diagnostic context; `Str::slug()` and `Str::squish()` pitfalls with non-Latin text; read config with `config:show` instead of `.env`. | `laravel`  |
 | `migrations`                      | Self-contained migration files; append columns instead of positioning them mid-table.    | `database` |
 | `phpstan-fixing`                  | Fixing a PHPStan error — write a failing test first when it maps to a runtime bug.       | `php`      |
+| `production-queries`              | Production SQL starts under READ COMMITTED on MySQL, runs in short steps, and comes with the warning that a client timeout does not stop it. | `database` |
 | `release-please`                  | release-please owns version, changelog and tag; the user merges the release PR; commit bodies are release input. | `conventional-commits` `github` `release-please` (opt-in) |
 | `secrets`                         | Never read `.env` or other credential files, dump the environment, or ask for a secret; search with `git grep`. | —          |
 | `signed-commits`                  | Never fall back to an unsigned commit when signing is enabled — surface the failure to fix it instead. | —          |
