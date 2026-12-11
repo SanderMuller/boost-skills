@@ -42,7 +42,7 @@ When `/health` fails:
 
 1. When a service runs the receiver on this Mac, restart that service. For a LaunchAgent, find its label with `launchctl list | grep -i sentry`, then run `launchctl kickstart -k gui/$(id -u)/<label>`. Restart only after the health check failed on the configured URL: a restart clears the events of every checkout.
 2. Else, start the receiver in the background once:
-   - When `jq -r '.scripts.sentry // empty' composer.json` prints a script, run `composer sentry`. Its port must match `spotlight_url`.
+   - When `composer run-script --list` shows a `sentry` script, run `composer sentry`. When the port in that script differs from the port of `spotlight_url`, do not run it: tell the user.
    - Otherwise run `SENTRY_CLI_NO_TELEMETRY=1 npx --yes 'sentry@^4.8.0' local serve --port <port of spotlight_url>`. The first run needs network access to download the CLI.
 
    A receiver that you start stops when its process ends, for every app. Tell the user that no service runs it.
