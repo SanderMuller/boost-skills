@@ -38,6 +38,8 @@ curl -s -m 3 <spotlight_url>/health; echo " exit: $?"
 - `sentry.spotlight_url` is the receiver URL, by default `http://localhost:8979`. Use it in every command below.
 - The health check prints `OK` when the receiver runs.
 
+When a project hook blocks `config:show` for these keys, do not work around the hook. Skip the health check and run the reader script (step 3): it finds the configured URL itself, and it reports an error when it cannot reach the receiver. You then cannot confirm that the app sends. An event of this checkout in the reader output confirms it; without one, say in your report that `sentry.spotlight` was not checked, and treat an empty result as no evidence.
+
 When `/health` fails:
 
 1. When a service runs the receiver on this Mac, restart that service. For a LaunchAgent, find its label with `launchctl list | grep -i sentry`, then run `launchctl kickstart -k gui/$(id -u)/<label>`. Restart only after the health check failed on the configured URL: a restart clears the events of every checkout.
