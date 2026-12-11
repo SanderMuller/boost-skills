@@ -5,6 +5,25 @@ All notable changes to `sandermuller/boost-skills` will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.71.0 - 2026-12-11
+
+
+## Added
+
+- `local-sentry-events` skill (opt-in tag `sentry-local`): reads the errors that a local Laravel app sends to a local Sentry receiver (`sentry local serve`), filtered to the current checkout and agent. It checks first that the receiver runs and that the app sends to it, marks the agent's own requests with `AGENT_PEER` or the `X-Agent-Peer` header, and treats an empty result as "nothing recorded", not as "no error". `bug-fixing`, `eye-verification`, `frontend-quality` and the `verification-before-completion` guideline point to it where a project has it.
+
+## Changed
+
+- `verification-before-completion`: a passing test suite now counts as a partial signal. It shows that covered behaviour did not break, not that the change works or that nothing is missing. "Feature complete" needs each requirement traced to the code, and shown to work by a test that fails without the change or by a runtime check.
+- `backend-quality`, `frontend-quality`, `evaluate`, `pre-release`, `pull-requests`: the full test suite runs once, after the last code edit, and is skipped when a full run already passed on the same files. While fixing a failure, only the failed tests run again. `evaluate` moves its full run from Phase 1 to Phase 8.
+- `evaluate`, `final-verification-review`, `resolve-conflicts`: reports name the suite result as a regression check and list what was not verified.
+
+## Internal
+
+- The changelog workflow inserts release entries as text, so code blocks keep their line breaks.
+
+**Full changelog:** https://github.com/SanderMuller/boost-skills/compare/2.70.0...2.71.0
+
 ## 2.70.0 - 2026-12-07
 
 ### Added
