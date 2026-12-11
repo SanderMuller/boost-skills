@@ -263,7 +263,7 @@ Report back with:
 1. Which conflicts were resolved and the strategy used for each (none, for a clean merge)
 2. Which features/fields/branches from the base branch were preserved (name them explicitly)
 3. Any semantic differences introduced (e.g. stricter input parsing) and why they are safe
-4. Verification results: quality checks pass, N tests passed
+4. Verification results: each check you ran and its result, and the checks you did not run
 5. The merge commit SHA
 6. Whether the branch was pushed (default: **not** pushed — let the user decide)
 

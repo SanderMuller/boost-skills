@@ -149,7 +149,7 @@ Vendor runs the named shell command and checks the exit code. Used for "must pas
   on_missing: stop_and_request     # default; or: warn / skip
 ```
 
-Vendor invokes the command via the Bash tool, captures exit code. Gate passes when `actual exit code == expect_exit_code`. Gate fails when: exit code differs (including command-not-found, which exits 127); the command crashes or times out; or the Bash tool returns an error invoking the command.
+When the command runs the full test suite, a full run that passed earlier in this conversation passes the gate, if no file it covers changed since. Name that run. Otherwise, vendor invokes the command via the Bash tool, captures exit code. Gate passes when `actual exit code == expect_exit_code`. Gate fails when: exit code differs (including command-not-found, which exits 127); the command crashes or times out; or the Bash tool returns an error invoking the command.
 
 #### `type: mcp_tool`
 

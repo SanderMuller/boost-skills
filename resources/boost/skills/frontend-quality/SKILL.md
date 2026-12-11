@@ -57,7 +57,7 @@ Run the project's JS/TS test suite — its script is in `package.json` (commonly
 npm test        # or: yarn / pnpm / bun — match the project's lockfile
 ```
 
-Must show 0 failures. Fix any failing tests. When the change added or altered testable logic, **add or update a test for it** before the work is done — the `test-writing` skill covers what to write and where. During development you can scope to the changed area (e.g. `vitest run <path>` for Vitest, `jest <path>` for Jest) and run the full suite at completion. Skip only when the project has no JS test setup.
+Must show 0 failures. Fix any failing tests. When the change added or altered testable logic, **add or update a test for it** before the work is done — the `test-writing` skill covers what to write and where. During development, scope the run to the changed area (for example `vitest run <path>` for Vitest, `jest <path>` for Jest). Run the full suite once at completion, after the last code edit. Skip it when a full run passed earlier in this conversation and no file it covers changed since. Name that run instead. On a failure, run only the failed tests while you fix them, then the full suite once more. Skip this whole step only when the project has no JS test setup.
 
 ### 4. Eye-verify — see UI changes run in a browser
 
@@ -174,4 +174,5 @@ are in [`references/dev-servers.md`](references/dev-servers.md).
 - Type-checking is project-wide — a change in one file can surface type errors in another, so a clean run matters beyond the files you edited.
 - Know what your project's type-checker covers. Some setups leave certain component file formats (e.g. framework single-file components) out of the static check — those surface errors only at build or runtime.
 - Type-check and lint prove the code is well-formed, not that it behaves — run the test suite too, and cover changed logic with a test (see the `test-writing` skill).
+- A green test suite shows that no covered behaviour broke, not that the change works. See the `verification-before-completion` guideline, *A Green Suite Is a Partial Signal*.
 - Run every applicable check before the work is considered done — all must pass.

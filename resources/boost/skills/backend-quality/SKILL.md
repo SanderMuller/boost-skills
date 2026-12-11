@@ -46,7 +46,7 @@ vendor/bin/<!--boost:conv path="testing.backend_framework" mode="inline"-->pest<
 vendor/bin/<!--boost:conv path="testing.backend_framework" mode="inline"-->pest<!--boost:conv:end--> --filter=testMethodName
 ```
 
-All related tests must pass.
+All related tests must pass. Related tests are the test file of each changed class, and the tests that use the changed code — find them with `git grep` on the class or method name. A test that changed in this work is related too.
 
 ### Tier 2: At Completion (once, at the very end)
 
@@ -85,7 +85,15 @@ composer test  # if the project defines a test script
 vendor/bin/<!--boost:conv path="testing.backend_framework" mode="inline"-->pest<!--boost:conv:end-->  # otherwise the configured runner
 ```
 
-Must show 0 failures. This catches cross-cutting regressions.
+Must show 0 failures. This catches regressions in behaviour that a test already covers. It does not show that the change works: see the `verification-before-completion` guideline, *A Green Suite Is a Partial Signal*.
+
+Run the full suite as few times as possible:
+
+- **Run it once, after the last code edit.** A run before a later edit is stale, and the next run repeats it.
+- **Skip it when a full run passed earlier in this conversation and no file it covers changed since.** Name that run instead. A file it covers is any source file, test, fixture or config.
+- **Keep the output.** Send it to a file, for example `composer test > "${TMPDIR:-/tmp}/test-suite.log" 2>&1; echo "exit: $?"`, and read the failures from the file. Do not run the suite again only to see more of the output.
+- **On a failure, run only the failed tests while you fix them** — by file, or with `--filter`. Run the full suite again once, after the last fix, not after each fix.
+- **Use the project's own speed options.** When its test script already runs in parallel, keep that. Do not add `--parallel` on your own: tests that share a database or files can then fail for a reason the change did not cause.
 
 ## Quick Reference
 

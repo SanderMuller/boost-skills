@@ -82,7 +82,7 @@ The project's test runner is <!--boost:conv path="testing.backend_framework" mod
 vendor/bin/<!--boost:conv path="testing.backend_framework" mode="inline"-->pest<!--boost:conv:end--> || true
 ```
 
-Must show 0 failures.
+Must show 0 failures. Skip it when a full run passed earlier in this conversation and no file it covers changed since. Name that run instead.
 
 **Local green ≠ CI green for this step.** The local run covers one OS/PHP combination. The CI matrix includes Windows + `prefer-lowest` legs where `pest --parallel` has historically raced non-atomic filesystem ops (e.g. a `rename()`), producing failures invisible on macOS. Do not let a local pass relax step 6 rigor — step 6 is the authoritative test gate across the matrix. A release has shipped broken exactly this way: local green, a Windows `prefer-lowest` CI leg red, tagged anyway because step 6 was skipped.
 

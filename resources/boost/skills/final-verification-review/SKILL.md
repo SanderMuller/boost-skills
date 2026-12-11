@@ -125,7 +125,8 @@ State the flow you resolved, then report. PR-flow example:
 ## Final Verification — READY / NOT READY  (PR flow)
 
 ### Code (evaluate)
-- [N issues found & fixed / clean on first pass]; tests, static analysis, style verified
+- [N issues found & fixed / clean on first pass]; full suite green (regression check), static analysis and style clean
+- Not verified: [changed paths with no test, or "none"]
 
 ### Closeout preflight
 - Branch `feature/x` matches `<pattern>` → base `main` — PASS
@@ -145,7 +146,8 @@ No-PR-flow example (same code section; preflight and next step differ):
 ## Final Verification — READY / NOT READY  (no-PR flow)
 
 ### Code (evaluate)
-- [clean / N fixed]; tests, static analysis, style verified
+- [clean / N fixed]; full suite green (regression check), static analysis and style clean
+- Not verified: [changed paths with no test, or "none"]
 
 ### Closeout preflight
 - On target branch `main` — PASS
