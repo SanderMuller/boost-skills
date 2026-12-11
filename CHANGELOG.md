@@ -5,6 +5,16 @@ All notable changes to `sandermuller/boost-skills` will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.71.1 - 2026-12-11
+
+
+## Fixed
+
+- `local-sentry-events`: when a project hook blocks `php artisan config:show` for the Sentry keys, the agent no longer stops at the first check or works around the hook. It runs the reader script, which finds the receiver URL itself. Without the config check, an event from the current checkout confirms that the app sends, and an empty result counts as no evidence.
+- `local-sentry-events`: before it starts a receiver, the agent stops leftover `sentry local serve` readers. A reader does not take over when the receiver stops, so the health check kept failing while one still ran.
+
+**Full changelog:** https://github.com/SanderMuller/boost-skills/compare/2.71.0...2.71.1
+
 ## 2.71.0 - 2026-12-11
 
 
