@@ -50,7 +50,7 @@ When `/health` fails:
    A receiver that you start stops when its process ends, for every app. Tell the user that no service runs it.
 3. Run the health check again. When the receiver still does not answer, tell the user that the local Sentry receiver is down. Do not report "no errors".
 
-Never start a receiver on another port: the app sends to its `spotlight_url` only. Port 8969, the CLI default, belongs to the `sentry local` daemon. Events that the daemon receives outside a session do not reach the reader. When a receiver already listens on that port, a second `serve` connects to it as a reader and starts no server.
+Never start a receiver on another port: the app sends to its `spotlight_url` only. Port 8969, the CLI default, belongs to the `sentry local` daemon. Events that the daemon receives outside a session do not reach the reader. When a receiver already listens on that port, a second `serve` connects to it as a reader and starts no server. A reader does not take over when the receiver stops, so `/health` fails while readers still run. Before you start a receiver, stop the leftover readers with `pkill -f 'local serve --port <port>'`. Where a supervisor runs the receiver, the same command makes it start the receiver again.
 
 ## Step 2: Mark your own requests
 
