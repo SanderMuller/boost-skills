@@ -28,6 +28,7 @@ Everything `sandermuller/boost-skills` ships: skills, tags, guidelines and subag
 | `jira-create`          | Create a Jira issue with a well-formed, user-facing description.                                     | `jira`          |
 | `jira-rework`          | Research a Jira issue sent back for rework, then propose fix options.                                | `jira` `github` |
 | `jira-updates`         | Update a Jira issue after its PR is created; post Blocked-by-Question comments.                      | `jira`          |
+| `local-sentry-events`  | Read the errors the local Laravel app sends to the local Sentry receiver, filtered to this checkout and this agent; check the receiver first, and read an empty result as "nothing recorded". | `sentry-local` |
 | `migration-squash`     | Create or review a Laravel migration squash safely — pre-flight the dump, then a checklist catching incomplete, contaminated, or data-losing baselines. | `laravel`       |
 | `modern-web-guidance`  | Look up native HTML, CSS and browser-API patterns with Google's pinned CLI, telemetry off, checked against the project's browser target. | `frontend`      |
 | `php-generics`         | Docblock generics and shapes: name a repeated `array{...}`, bind a generic base, type a class name.  | `php`           |
@@ -71,6 +72,7 @@ Most content is universal. The rest carries **capability tags** — a project de
 | `release-automation` | opt-in — release flow content: README authoring, release notes, UPGRADING, CI changelog automation | `boost-skills`, `package-boost-php` |
 | `release-please`     | opt-in — release-please owns versions, changelog and tags; needs `conventional-commits` and `github` | `boost-skills` |
 | `sentry`             | errors are tracked in Sentry, reachable through a Sentry MCP server | `boost-skills` |
+| `sentry-local`       | opt-in — the local Laravel app sends Sentry events to a local receiver (`sentry local serve`) at `SENTRY_SPOTLIGHT_URL` (default `http://localhost:8979`), and ships the reader script `tools/verify/sentry-events.mjs` and a `composer sentry` start script | `boost-skills` |
 | `single-issue-scope` | opt-in — enforce single-issue PR/branch/session discipline  | `boost-skills`      |
 | `voice`              | opt-in — route every writing surface to one voice rule (ASD-STE100 Simplified Technical English) | `boost-skills`      |
 

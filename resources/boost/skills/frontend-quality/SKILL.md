@@ -82,6 +82,8 @@ seeded), name the deferral in a NOT-VERIFIED list rather than reporting an unqua
   [`scripts/README.md`](scripts/README.md); it needs Playwright in the project
   (`npm i -D playwright && npx playwright install chromium`) and points at the *already
   running* app. Use it, the project's own harness if it has one, or a Playwright MCP server.
+- **Read the server errors too**, by rule 5 of **Local dev server**. Where the project has the
+  `local-sentry-events` skill, also read the error events of this checkout after the pass.
 - **Put the app into the state that reveals the change before capturing.** A feature that ships
   *off* by default — behind a flag, a new column, or per-record opt-in — renders nothing until
   enabled, so make the fixture sufficient first: run its migration, set the flag/field on a

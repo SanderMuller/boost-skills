@@ -257,7 +257,8 @@ are login, serving/building the app, and data seeding — meet them before drivi
   visible result**, then check the console for errors, warnings, and untranslated-key leaks
   (the harness's `scripts/console.mjs`, including screen-reader attributes). Then read the
   new lines of the server log: a new exception or warning is a finding, even when the page
-  looked right.
+  looked right. Where the project has the `local-sentry-events` skill, also read the error
+  events of this checkout since the pass started.
 - Drive **mutations** end to end (create → reload round-trip → delete) and **full flows**
   through their last step. For each mutation, wait for its request
   (`page.waitForRequest()` / `page.waitForResponse()`) and assert the method, the URL, the

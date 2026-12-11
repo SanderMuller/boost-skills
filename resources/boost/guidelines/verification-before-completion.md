@@ -44,6 +44,8 @@ A passing test suite shows one thing: the behaviour that the existing tests cove
 - **Nothing that was asked is missing** — walk each requirement against the code, requirement-down. Where the project has it, the final verification of the `implement-spec` skill does this.
 - **Nothing without a test broke** — no test run can show this. Name the changed paths that no test covers.
 
+When the app reports its errors to a local receiver, an unexpected new error event from your action is a failure, whatever the suite says. The `local-sentry-events` skill reads those events where the project has it.
+
 Word the report to match. "The full suite passes" is a regression result. Do not write it as "the feature works" or "verified".
 
 ### A Commit Is a Claim Too
