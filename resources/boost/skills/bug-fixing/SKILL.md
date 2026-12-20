@@ -164,7 +164,7 @@ If you do not understand part of the code path, say so and read more. Do not gue
 1. Fix the root cause found in Phase 4, at the place where the value first becomes wrong. Do not add a guard where the symptom shows. When more than one fix is plausible, compare them first (see *Compare candidate fixes* below).
 2. Make the smallest change that fixes it. Do not modify the test. If the test itself turns out to be wrong, go back to Phase 2.
 3. Run the red test after each change.
-4. **Ask before a wide fix.** If the fix touches more than five files, stop and ask the user: proceed, split the fix, or rethink the approach.
+4. **Check a fix that spreads against the cause.** A fix that goes past the confirmed cause from Phase 4 often means a wrong cause or a fix in the wrong layer. A mechanical spread, such as the same change at each call site, is fine: make it, and name the files in your summary. Before any other edit past the confirmed cause, or a change to the fix you chose (see *Compare candidate fixes* below), stop and ask the user: proceed, split the fix, or rethink the approach.
 
 **Stop after three failed fixes.** Count each production change that did not turn the test green. A hypothesis that Phase 4 disproves before any fix does not count. After the third failed fix, stop. Three failures usually point to a wrong premise or a design problem. Write down the premise the failed attempts share, then ask the user to choose:
 

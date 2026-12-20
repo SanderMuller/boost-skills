@@ -1,6 +1,6 @@
 ---
 name: pr-review-feedback
-description: "Applies PR review feedback with critical evaluation, then replies to and resolves the threads. Covers automated reviewers (Copilot, CodeRabbit, etc.). Activates when applying review comments, addressing PR feedback, responding to code review, or resolving review threads — including terse and Dutch phrasings: fix comments, fix the comments, fix PR comments, fix review comments, fix comments issue 1234, resolve/mark comments resolved, verwerk de comments, comments fixen. A bare number is resolved to the PR or its linked issue (Phase 0)."
+description: "Applies PR review feedback with critical evaluation, then replies to and resolves the threads. Covers automated reviewers (Copilot, CodeRabbit, etc.). Activates when applying review comments, addressing PR feedback, responding to code review, or resolving review threads — including a terse or Dutch request to apply or resolve the review comments, such as 'fix comments' or 'verwerk de comments'. A bare number is resolved to the PR or its linked issue (Phase 0)."
 argument-hint: "[PR number]"
 metadata:
   boost-tags: "github"
@@ -85,7 +85,7 @@ Use this skill when:
 - Addressing reviewer feedback
 - Responding to code review suggestions
 - The user asks to "apply feedback" or "address comments"
-- The user asks, tersely, to "fix the comments", "fix PR comments", or "fix comments issue 1234" — treat the number as a PR or issue ref and resolve it via Phase 0
+- The user names a bare number, as in "fix comments issue 1234" — treat the number as a PR or issue ref and resolve it via Phase 0
 
 ## Workflow
 
