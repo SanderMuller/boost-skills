@@ -5,6 +5,16 @@ All notable changes to `sandermuller/boost-skills` will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.71.2 - 2026-12-20
+
+
+## Fixed
+
+- `bug-fixing`: the agent no longer stops to ask on every fix that touches more than five files. It checks a fix that spreads against the confirmed cause. A mechanical spread, such as the same change at each call site, goes ahead and is named in the summary. The agent asks before any other edit past the cause, or before it changes the fix it chose.
+- `pr-review-feedback`: the description names the intent once, with one English and one Dutch example, instead of a list of near-synonym trigger phrases.
+
+**Full changelog:** https://github.com/SanderMuller/boost-skills/compare/2.71.1...2.71.2
+
 ## 2.71.1 - 2026-12-11
 
 
