@@ -311,8 +311,7 @@ set against each other are A7.
 **Problem:** Models trained away from dashes lean on short sentences of even size. Each sentence
 reads fine, and the text still reads as machine-made, because human writing is uneven. Join two
 sentences that carry one idea with "because", "so" or "although". Keep a short sentence where it
-carries a new fact. On a surface the `voice` guideline governs, keep its sentence limits and vary
-length inside them.
+carries a new fact.
 
 **Before:**
 > The build failed on Tuesday. The cause was a stale lockfile. The fix took ten minutes. We added a CI check. It runs on every pull request.
@@ -886,7 +885,7 @@ word in the writer's own text is theirs, and H4 keeps it.
 **Problem:** A pass that keeps cutting leaves text the reader cannot follow. Look for short
 sentences with no stated link between them, a missing reason, a step the reader has to guess, and
 the clipped pairs of A7. Shorter is not the goal. Keep the explanation the reader needs, and join
-sentences that carry one idea. On a `voice` surface, stay inside its sentence limits.
+sentences that carry one idea.
 
 **Original:**
 > Failed jobs now retry up to three times. The wait between attempts doubles each time, the same backoff the import queue already uses.

@@ -171,7 +171,7 @@ Use this mode when the user asks to review a PR that someone else wrote and to p
    ```
    - Use `REQUEST_CHANGES` only when at least one posted comment asks for a change that must land before the merge: a defect, or behaviour that breaks what the PR promises. When every comment is a suggestion, a question or an optional test gap, use `COMMENT`. Never `APPROVE`: approval stays with a person.
    - `line` must fall inside a diff hunk. It is a line of the PR's version of the file on the `RIGHT` side, or a line of the base version on the `LEFT` side for a deleted line. GitHub rejects the whole review when one inline comment points outside the diff. Put such a finding in the review body.
-   - Write the body and every comment in Simplified Technical English, and run the `humanizer` skill over them where the project has it. Write no bare `@name`.
+   - Write the body and every comment in plain English, and run the `humanizer` skill over them where the project has it. Write no bare `@name`.
 8. **Report** the review URL and state, the posted findings, and the findings not posted with their reasons. Delete the local `pr-<n>` branch.
 
 ### Pushing Easy Fixes

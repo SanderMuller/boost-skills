@@ -74,7 +74,7 @@ Most content is universal. The rest carries **capability tags** — a project de
 | `sentry`             | errors are tracked in Sentry, reachable through a Sentry MCP server | `boost-skills` |
 | `sentry-local`       | opt-in — the local Laravel app sends Sentry events to a local receiver (`sentry local serve`) at `SENTRY_SPOTLIGHT_URL` (default `http://localhost:8979`), and ships the reader script `tools/verify/sentry-events.mjs` and a `composer sentry` start script | `boost-skills` |
 | `single-issue-scope` | opt-in — enforce single-issue PR/branch/session discipline  | `boost-skills`      |
-| `voice`              | opt-in — route every writing surface to one voice rule (ASD-STE100 Simplified Technical English) | `boost-skills`      |
+| `voice`              | opt-in — route every writing surface to one voice rule (plain English) | `boost-skills`      |
 
 ## Guidelines
 
@@ -99,7 +99,7 @@ A second sidecar, `.boost-user-scope.yaml`, lists the guidelines that hold in an
 | `single-issue-scope`              | Keep each session, branch, and PR focused on exactly one issue.                          | `single-issue-scope` (opt-in) |
 | `task-scope`                      | Keep the change to what the task asks, pick one reading of an ambiguous ask, and edit in place. | —          |
 | `verification-before-completion`  | Run the verification command and read its output before claiming work is done, and say what you did not verify. | —          |
-| `voice`                           | One voice rule per writing surface — a routing table, the Simplified Technical English rules, and how much to write. | `voice` (opt-in) |
+| `voice`                           | One voice rule per writing surface — a routing table, a short plain-English rule, and how much to write. | `voice` (opt-in) |
 
 ## Subagents
 

@@ -31,8 +31,8 @@ the body prose.
 Do NOT use it on machine-to-machine text. A message to a peer agent, a prompt for a subagent, a
 subagent's report back, and a handoff note between sessions all go to another machine. That text
 has to be correct, complete and short. It does not need a human voice, and a humanizing pass over
-it costs a step and changes nothing that matters. The `voice` guideline already covers how those
-sentences are built.
+it costs a step and changes nothing that matters. The `voice` guideline already covers how that
+text is written.
 
 The reader decides this, not the channel. A tool call often carries prose a person reads — the
 body of `gh pr create --body`, an issue comment, a release note — and the prose inside it is in
@@ -192,7 +192,7 @@ One line per check. The ID points into the catalogue.
 - Three items where the meaning has fewer? Keep only the real ones (B1).
 - Dashes everywhere? Replace each by its role. Not in code, ranges or a writer's own style (B3).
 - A hyphen dropped before a noun? Put it back (B6).
-- Every sentence 8 to 20 words, with only periods and commas? Join some and vary the length. Weak alone; on a `voice` surface, stay inside its sentence limits (B8).
+- Every sentence 8 to 20 words, with only periods and commas? Join some and vary the length. Weak alone (B8).
 - "Crucial", "pivotal", "robust", "showcase", or a hype word with nothing behind it? State the fact (C1).
 - "Marks a pivotal moment", "sets the stage", "the future looks bright"? Keep the fact only (C2).
 - An -ing rider ("ensuring...", "highlighting...")? Make it a real clause, or cut it (C4).
