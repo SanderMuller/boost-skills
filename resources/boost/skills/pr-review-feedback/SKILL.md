@@ -1,6 +1,6 @@
 ---
 name: pr-review-feedback
-description: "Applies PR review feedback with critical evaluation, then replies to and resolves the threads. Covers automated reviewers (Copilot, CodeRabbit, etc.). Activates when applying review comments, addressing PR feedback, responding to code review, or resolving review threads — including a terse or Dutch request to apply or resolve the review comments, such as 'fix comments' or 'verwerk de comments'. A bare number is resolved to the PR or its linked issue (Phase 0)."
+description: "Applies PR review feedback with critical evaluation, then replies to and resolves the threads. Reads review threads, normal PR comments and review summaries. Covers automated reviewers (Copilot, CodeRabbit, etc.). Activates when applying review comments, addressing PR feedback, responding to code review, or resolving review threads — including a terse or Dutch request to apply or resolve the review comments, such as 'fix comments' or 'verwerk de comments'. A bare number is resolved to the PR or its linked issue (Phase 0)."
 argument-hint: "[PR number]"
 metadata:
   boost-tags: "github"
@@ -16,9 +16,9 @@ A disciplined approach to addressing PR review comments: **evaluate first, apply
 
 **Never blindly apply all feedback.** And, by default, **never auto-act on *another* human colleague's comments** — though your own self-review comments are fair game, and a project can opt out of the colleague gate via `review.colleague_gate` (see [Colleague gate toggle](#colleague-gate-toggle)).
 
-1. Fetch the PR and its review comments
-2. Filter out resolved conversations
-3. **Classify each thread by author** — bot vs. self (you) vs. other human colleague
+1. Fetch the PR, its review threads, **and its normal comments and review summaries** — reviewers also leave feedback outside threads
+2. Filter out resolved conversations, and normal comments that carry no feedback or are already answered
+3. **Classify each thread and comment by author** — bot vs. self (you) vs. other human colleague
 4. Critically evaluate each piece of feedback
 5. **Bots and self**: apply or decline, reply on the thread, and resolve automatically — the one exception is a thread a human takes over (deferred, see below)
 6. **Other colleagues** (default, `review.colleague_gate: true`): evaluate, then present findings + proposed actions to the user; let the user decide whether to apply, reply, or resolve. When the gate is `false`, handle them like bot threads.
@@ -35,6 +35,8 @@ A disciplined approach to addressing PR review comments: **evaluate first, apply
 
 The skill is not done until every bot/self thread sits in one of those three states and Phase 7 confirms it.
 
+**Feedback in a normal comment or a review summary follows the same flow**, with one difference: GitHub cannot resolve it. A reply that links to it closes it instead (see [Feedback outside threads](#feedback-outside-threads)). In the phases below, "thread" includes these comments unless the step is about resolving.
+
 ## Author Classification
 
 First, resolve **who you are** — the authenticated GitHub account running this skill:
@@ -45,12 +47,13 @@ gh api user --jq .login
 
 Every comment author falls into one of three roles — **self** (`author.login` equals your authenticated `gh api user` login), **bot** (matches the automated-reviewer set below), or **colleague** (any other human login).
 
-A comment author is a **bot** when `author.login` matches any of the built-in set:
+A comment author is a **bot** when the author matches any of the built-in set:
 
+- `author.__typename` is `Bot`. GraphQL returns bot logins **without** the `[bot]` suffix that REST adds (`renovate`, not `renovate[bot]`), so for review threads this is the main signal
 - The literal string `copilot-pull-request-reviewer`
 - The literal string `github-actions`
 - The literal string `codex`
-- A login ending in the literal four-character suffix `[bot]` (regex `\[bot\]$`) — e.g. `dependabot[bot]`, `renovate[bot]`. Note: `[bot]` is a literal suffix here, **not** a regex character class.
+- A login ending in the literal suffix `[bot]` (regex `\[bot\]$`) — e.g. `dependabot[bot]`, `renovate[bot]`. Note: `[bot]` is a literal suffix here, **not** a regex character class.
 
 Plus any additional logins this project declares as automated reviewers: <!--boost:conv path="review.bot_reviewers" mode="inline"-->none — built-in set only<!--boost:conv:end-->.
 
@@ -138,7 +141,7 @@ This skill operates on a **PR**, but users name the work loosely — "fix commen
                nodes {
                  body
                  url
-                 author { login }
+                 author { login __typename }
                  path
                  line
                  diffHunk
@@ -160,11 +163,35 @@ This skill operates on a **PR**, but users name the work loosely — "fix commen
 
    If `hasNextPage` is `true`, more threads exist. Run the query again with `-f after=<endCursor>` added, until `hasNextPage` is `false`. Merge the `threads` of every page before you continue, or an unresolved thread past the first 100 is never handled.
 
-2. **If the merged `threads` array is empty**, report "No unresolved review comments" and stop.
+2. **Get the normal comments and the review summaries.** The query above returns neither. Replace only `<NUMBER>`:
+   ```bash
+   # Normal comments on the PR conversation
+   gh api --paginate 'repos/{owner}/{repo}/issues/<NUMBER>/comments?per_page=100' \
+     --jq '.[] | select(.minimized == null) | {url: .html_url, author: .user.login, createdAt: .created_at, updatedAt: .updated_at, body}'
 
-3. **Switch to the PR branch**
+   # Review summaries: the text submitted with a review, outside its threads
+   gh api --paginate 'repos/{owner}/{repo}/pulls/<NUMBER>/reviews?per_page=100' \
+     --jq '.[] | select((.body // "") != "" and .state != "PENDING" and .state != "DISMISSED") | {url: .html_url, author: .user.login, state, createdAt: .submitted_at, body}'
+   ```
+   Read every body in full, then keep only the open feedback, per [Feedback outside threads](#feedback-outside-threads).
+
+3. **If there are no unresolved threads and no open feedback outside threads**, report "No open review feedback" and stop. An empty `threads` array alone is not a reason to stop.
+
+4. **Switch to the PR branch**
    - Extract branch name from `headRefName`
    - `git checkout <branch-name> && git pull origin <branch-name>`
+
+#### Feedback outside threads
+
+**Does it contain feedback?** Yes when it asks for a change, names a defect or a risk, or questions a choice in the diff. No when it is a CI, coverage or deploy status, a walkthrough of the change, a bot command or usage notice, an approval or thanks, or an answer to earlier feedback. Judge the content, not the author or the format: a long bot summary can hold one real finding, for example a comment on lines outside the diff.
+
+**Is it still open?** Normal comments have no resolved state, so read the conversation in order. Feedback is already handled when a later comment from your own login links to its URL, or clearly answers it. A reply that only says the work is ongoing (deferred) does not close it: the feedback stays open until a later reply gives the outcome. If its `updatedAt` is later than that answer, check whether the edit added new feedback.
+
+**Then treat it as follows:**
+- **Split a comment with several points** and evaluate each point. The comment is handled when every point has an outcome.
+- **Do not handle a point twice.** When a summary repeats a review thread, handle it in the thread.
+- **Classify by the comment's author**, with the same roles. When another human discusses a bot or self comment later in the conversation, classify that comment as **colleague**.
+- **There is no `path`, `line` or `diffHunk`.** Find the target from the text and the PR diff. If the target is unclear, ask the user instead of guessing.
 
 ### Phase 1b: Sync the Branch With Its Base
 
@@ -183,7 +210,7 @@ Merge the base (`baseRefName` from Phase 1) in only when the `pull-requests` ski
 
 ### Phase 2: Classify and Evaluate Each Comment
 
-**First, split threads into buckets by author** (see Author Classification above):
+**First, split threads, and the open feedback outside threads, into buckets by author** (see Author Classification above):
 
 - **Bot + self bucket** — proceed through evaluation, application, reply, and resolution automatically (Phases 3, 6). Self comments are your own self-review notes; treat them like bot feedback. Track each thread as one unit by its `id` from Phase 1 (evaluate → apply/decline → reply → resolve); a thread isn't handled until it's resolved.
 - **Colleague bucket** — *other* humans. Handling depends on `review.colleague_gate` (see [Colleague gate toggle](#colleague-gate-toggle)). Under the default (`true`): evaluate to form a recommendation, but do **not** apply, reply, or resolve — surface every colleague thread to the user and let them decide (Phase 3b); the user replies/resolves themselves, or explicitly tells you to do it on their behalf. Under `false`: treat the colleague bucket exactly like the bot/self bucket (auto apply/reply/resolve), and skip Phase 3b.
@@ -291,6 +318,15 @@ mutation($threadId: ID!) {
 }' -f threadId="<THREAD_ID>"
 ```
 
+**Feedback outside threads** — post a normal PR comment that starts with a link to the comment it answers. The link is required for bot **and** self comments, applied or declined: it is the only record that a later run can use to see that the feedback is handled. One reply may answer several comments, with one link and one outcome for each. This applies only to feedback that has no thread; a thread still gets its reply on the thread. For deferred feedback, say in the reply that it is being worked on, and put the PR back to draft as above. The colleague gate below applies unchanged.
+
+```bash
+gh pr comment <NUMBER> --body-file - <<'EOF'
+<COMMENT_URL>
+<REPLY>
+EOF
+```
+
 **Colleague threads (other humans)** — handling depends on `review.colleague_gate` (see [Colleague gate toggle](#colleague-gate-toggle)):
 
 - **Gate `true` (default)** — **never** auto-reply, **never** auto-resolve. The user owns these threads. Only reply or resolve when the user explicitly says so in the current turn ("post that reply", "resolve thread 3", "reply and resolve all of these") *and* the instruction is specific enough to know which thread(s) it covers. Default to leaving colleague threads untouched on GitHub even after applying their suggested code change — the user can reply/resolve themselves once they're happy with the diff.
@@ -320,7 +356,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $after: String) {
     pullRequest(number: $number) {
       reviewThreads(first: 100, after: $after) {
         pageInfo { hasNextPage endCursor }
-        nodes { id isResolved viewerCanResolve comments(first: 100) { totalCount nodes { author { login } } } }
+        nodes { id isResolved viewerCanResolve comments(first: 100) { totalCount nodes { author { login __typename } } } }
       }
     }
   }
@@ -329,7 +365,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $after: String) {
   endCursor: .data.repository.pullRequest.reviewThreads.pageInfo.endCursor,
   unresolved: [.data.repository.pullRequest.reviewThreads.nodes[]
     | select(.isResolved | not)
-    | {id, viewerCanResolve, authors: ([.comments.nodes[].author.login] | unique),
+    | {id, viewerCanResolve, authors: ([.comments.nodes[].author | if .__typename == "Bot" then .login + "[bot]" else .login end] | unique),
        fetched: (.comments.nodes | length), total: .comments.totalCount}]
 }'
 ```
@@ -352,11 +388,13 @@ query($id: ID!) {
 
 A bot thread you resolved silently is not closed work; reply on it now. (Self threads are exempt — resolving your own note without a reply is fine.)
 
+**Check the feedback outside threads too** — the query above cannot see it. Re-run the two Phase 1 commands for normal comments and review summaries. The gate passes when every bot/self item with feedback has a reply from your own login that contains its URL and gives the outcome, or was already answered before this run. A deferred item passes with its "being worked on" reply only while `isDraft` is `true`. Under `colleague_gate: false`, check colleague items the same way.
+
 A bot/self thread whose `viewerCanResolve` is `false` (you lack permission) is **not** a fourth outcome — it is a **blocked** thread. Don't loop on it: report it to the user with its `id` and the reason, and say plainly that the loop is not closed. Whether the PR can be marked ready with it open is the user's call, not a gate you quietly pass.
 
 ## Response Template
 
-Summarize once Phases 3 + 3b + the Phase 7 gate are complete. Bot and self items are already replied to on their own threads (mandatory for bot threads, optional for self notes) and resolved — state the verified count (e.g. "All 3 bot/self threads resolved"), and name any deferred thread separately with the PR's draft state. Colleague items are presented as proposals — the user decides next steps (unless `review.colleague_gate` is `false`, in which case they're already handled too).
+Summarize once Phases 3 + 3b + the Phase 7 gate are complete. Bot and self items are already replied to on their own threads (mandatory for bot threads, optional for self notes) and resolved — state the verified count (e.g. "All 3 bot/self threads resolved"), and name any deferred thread separately with the PR's draft state. List feedback from outside threads in the same sections, with a link to the comment, and report it as "replied", not "resolved". Colleague items are presented as proposals — the user decides next steps (unless `review.colleague_gate` is `false`, in which case they're already handled too).
 
 ```markdown
 ## Bot & Self Feedback — Applied (replied & resolved)

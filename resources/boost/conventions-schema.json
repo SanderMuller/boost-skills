@@ -426,7 +426,7 @@
                     "type": "array",
                     "render": ["inline", "bullets"],
                     "items": { "type": "string" },
-                    "description": "ADDITIONAL author logins treated as automated reviewers (bots), eligible for auto-handling (apply/skip, reply, resolve). EXTENDS the built-in set — it does NOT replace it. The built-in set is always active: the literal logins 'copilot-pull-request-reviewer', 'github-actions', 'codex', plus any login ending in the literal four-character suffix '[bot]' (e.g. 'dependabot[bot]'). Declare here only the extra logins specific to the project (e.g. an org CI bot, a different AI reviewer). A thread is classified 'bot' only when EVERY comment in it is from a bot login; one human comment makes the whole thread 'colleague'."
+                    "description": "ADDITIONAL author logins treated as automated reviewers (bots), eligible for auto-handling (apply/skip, reply, resolve). EXTENDS the built-in set — it does NOT replace it. The built-in set is always active: the literal logins 'copilot-pull-request-reviewer', 'github-actions', 'codex', plus any author GitHub reports as a bot (GraphQL '__typename' is 'Bot') and any login ending in the literal suffix '[bot]' (e.g. 'dependabot[bot]'). Declare here only the extra logins specific to the project (e.g. an org CI bot, a different AI reviewer). A thread is classified 'bot' only when EVERY comment in it is from a bot login; one human comment makes the whole thread 'colleague'."
                 },
                 "colleague_gate": {
                     "type": "boolean",

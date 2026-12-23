@@ -239,7 +239,7 @@ query ($owner: String!, $repo: String!, $number: Int!) {
     pullRequest(number: $number) {
       reviewThreads(first: 100) {
         pageInfo { hasNextPage endCursor }
-        nodes { isResolved comments(first: 100) { totalCount nodes { author { login } } } }
+        nodes { isResolved comments(first: 100) { totalCount nodes { author { login __typename } } } }
       }
     }
   }
@@ -248,7 +248,7 @@ query ($owner: String!, $repo: String!, $number: Int!) {
   endCursor: .data.repository.pullRequest.reviewThreads.pageInfo.endCursor,
   unresolved: [.data.repository.pullRequest.reviewThreads.nodes[]
     | select(.isResolved | not)
-    | {authors: ([.comments.nodes[].author.login] | unique),
+    | {authors: ([.comments.nodes[].author | if .__typename == "Bot" then .login + "[bot]" else .login end] | unique),
        fetched: (.comments.nodes | length), total: .comments.totalCount}]
 }'
 ```
