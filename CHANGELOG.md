@@ -5,6 +5,18 @@ All notable changes to `sandermuller/boost-skills` will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.72.0 - 2026-12-23
+
+### Added
+
+- `pr-review-feedback`: handles feedback left in normal PR comments and review summaries, and replies with a link to each.
+
+### Fixed
+
+- `pr-review-feedback`, `pull-requests`: review threads from bots such as CodeRabbit no longer count as colleague threads.
+
+**Full changelog:** https://github.com/SanderMuller/boost-skills/compare/2.71.2...2.72.0
+
 ## 2.71.2 - 2026-12-20
 
 
