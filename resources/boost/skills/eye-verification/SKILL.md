@@ -294,11 +294,12 @@ temp file one `git clean` from gone. Every screenshot that proves a testable mus
 
 - **Store** — keep one shot per distinct surface or state (skip near-duplicates), and redact
   sensitive or personal data first. Then:
-  - **PR exists, on github.com** → upload the shots to the PR body with `--attach` (the
-    `pull-requests` skill's *PR Description* section). The upload is the durable home: commit
-    nothing, also when the project has a convention that commits PR images, unless the
-    project says why the files must be in the repository. When `gh` is older than 2.99, ask
-    the user to update it before you fall back to a commit, as that section describes.
+  - **PR exists, on github.com, with write access to the base repository** → upload the shots
+    to the PR body with `--attach` (the `pull-requests` skill's *PR Description* section).
+    The upload is the durable home: commit nothing, also when the project has a convention
+    that commits PR images, unless the project says why the files must be in the repository.
+    When `gh` is older than 2.99, ask the user to update it before you fall back to a commit,
+    as that section describes.
   - **Otherwise** → commit each kept shot into the repo, on the project's convention for PR
     visuals if it has one, else on a stable path and naming pattern. This is the durable home
     even when no PR exists yet.

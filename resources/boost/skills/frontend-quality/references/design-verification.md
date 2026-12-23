@@ -23,8 +23,8 @@ comparison to be explicit.
 ## Inputs
 
 1. **The reference design** — a Figma export, a mockup, or a ticket attachment. You need it as
-   a viewable image to *score*; you only need it as a committed file to *embed* it in the PR
-   (see the `pull-requests` skill's screenshot guidance for private-repo embedding).
+   a viewable image to *score*; you only need it as a local file to *embed* it in the PR
+   (see the `pull-requests` skill's screenshot guidance).
 2. **The implementation screenshot** — captured against *this* working tree, cropped to the
    changed surface with **≥15px breathing room** around it (a flush crop hides alignment and
    spacing errors at the element's own edges). The skill's `scripts/screenshot.mjs` companion
