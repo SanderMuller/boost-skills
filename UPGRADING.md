@@ -5,7 +5,7 @@
 **Not breaking. The `boost-core` floor stays `^1.6`.**
 
 - **New conventions group `sentry`.** `sentry.organization` and `sentry.project` name the project that the `sentry-researcher` subagent searches; `sentry.region_url` is optional. The values are names only: `boost sync` reports a DSN as an error.
-- **The values need a `boost-core` that fills in conventions in subagents.** `boost-core` 1.15.2 and older does not. The subagent then reads "not configured" and looks the project up itself.
+- **The values need `boost-core` 1.16 or later.** On an older version the subagent reads "not configured" and looks the project up itself.
 
 ## From 2.64.x to 2.65.0 (eye-verify harness — no floor change)
 
