@@ -424,12 +424,12 @@
             "properties": {
                 "organization": {
                     "type": "string",
-                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
                     "description": "Organization slug: the subdomain in https://<organization>.sentry.io."
                 },
                 "project": {
                     "type": "string",
-                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
                     "description": "Project slug, as in the Sentry URL /settings/projects/<project>/."
                 },
                 "region_url": {
