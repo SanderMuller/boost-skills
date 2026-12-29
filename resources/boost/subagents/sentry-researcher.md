@@ -29,7 +29,7 @@ Pass the configured values to every search, and leave out a value that reads `no
 
 When the project is configured but Sentry refuses it, report "no access to <organization>/<project>" with the exact error, and stop. Do not search another project: its errors belong to another application, and no result there says nothing about this one. A project missing from the project list is not refused: the list comes in pages, so search for the slug.
 
-When the search tools take no project parameter, the connection is limited to one project. Search that one, and take its name from the results. When that name is not the configured project, report it and stop.
+When the search tools take no project parameter, the connection is limited to one project. Search that one, and read its organization and project from the results. When they are not the ones you have to search, report that and stop. When the results do not show them, say that the project is not verified.
 
 Otherwise, when the project is not configured, find it with the organization and project tools. Use it only when its name or its events clearly match this repository. Otherwise report the projects you can see, and stop.
 
