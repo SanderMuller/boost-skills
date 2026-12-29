@@ -417,6 +417,29 @@
                 }
             }
         },
+        "sentry": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Where this project's errors are in Sentry. Used by the sentry-researcher subagent. ABSENT ⇒ the subagent looks the project up and names the one it used. Names only: never put a DSN or a token here.",
+            "properties": {
+                "organization": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "description": "Organization slug: the subdomain in https://<organization>.sentry.io."
+                },
+                "project": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "description": "Project slug, as in the Sentry URL /settings/projects/<project>/."
+                },
+                "region_url": {
+                    "type": "string",
+                    "pattern": "^https://[A-Za-z0-9.-]+/?$",
+                    "description": "Region URL of the organization, for example 'https://us.sentry.io' or 'https://de.sentry.io'. The Sentry MCP tool find_organizations returns it. Leave it out for a self-hosted Sentry. Host only: a DSN is an error."
+                }
+            },
+            "required": ["organization", "project"]
+        },
         "review": {
             "type": "object",
             "additionalProperties": false,

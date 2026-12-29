@@ -1,5 +1,12 @@
 # Upgrading
 
+## From 2.74.x to 2.75.0 (Sentry project convention — no floor change)
+
+**Not breaking. The `boost-core` floor stays `^1.6`.**
+
+- **New conventions group `sentry`.** `sentry.organization` and `sentry.project` name the project that the `sentry-researcher` subagent searches; `sentry.region_url` is optional. The values are names only: `boost sync` reports a DSN as an error.
+- **The values need a `boost-core` that fills in conventions in subagents.** `boost-core` 1.15.2 and older does not. The subagent then reads "not configured" and looks the project up itself.
+
 ## From 2.64.x to 2.65.0 (eye-verify harness — no floor change)
 
 **Not breaking for the skills. The `boost-core` floor stays `^1.6`.** Two harness changes can change the result of a drive-script that imports `frontend-quality`'s `scripts/lib.mjs`:

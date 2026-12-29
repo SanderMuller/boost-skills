@@ -24,7 +24,8 @@ declare(strict_types=1);
  *      invariant is inventory + tags, not wording.
  *   J. `.boost-user-scope.yaml` entries name a real guideline that holds no
  *      conventions token — user scope has no boost.php to resolve one against
- *   F. every `boost:conv path="…"` resolves to a slot in conventions-schema.json
+ *   F. every `boost:conv path="…"` in a skill or subagent resolves to a slot in
+ *      conventions-schema.json
  *   G. `metadata.schema-required` present iff the skill body uses a boost:conv token
  *   K. no guideline holds a boost:conv token that renders a `"local": true` slot
  *
@@ -539,6 +540,13 @@ foreach ($subagentFiles as $file) {
     $declaredDescription = $frontmatterData['description'] ?? null;
     if (! is_string($declaredDescription) || trim($declaredDescription) === '') {
         $fail("subagent '{$file}' has no non-empty 'description' — nothing tells a caller when to dispatch it");
+    }
+
+    // F, for subagents: every conv path resolves to a schema slot
+    foreach ($convPaths($subagentsDir . '/' . $file) as $path) {
+        if (! $slotPathValid($schema, $path)) {
+            $fail("subagent '{$file}': boost:conv path=\"{$path}\" does not resolve to a conventions-schema.json slot");
+        }
     }
 
     if (in_array($stem, $subagentNames, true)) {
