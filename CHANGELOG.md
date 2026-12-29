@@ -5,6 +5,27 @@ All notable changes to `sandermuller/boost-skills` will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.75.0 - 2026-12-29
+
+### Added
+
+- Added a `sentry` conventions group: `organization`, `project` and an optional `region_url` (#27).
+  Subagents get these values only from a `boost-core` newer than 1.15.2. With 1.15.2 or older, `sentry-researcher` looks the project up itself.
+
+### Changed
+
+- `sentry-researcher`: searches one project, names it in the report, and stops when no project clearly matches (#27).
+
+### Fixed
+
+- `sentry-researcher`: reports "no access" when Sentry refuses the project, instead of "no errors" (#27).
+
+### Internal
+
+- CI also runs on PHP 8.6 (#26).
+
+**Full changelog:** https://github.com/SanderMuller/boost-skills/compare/2.74.0...2.75.0
+
 ## 2.74.0 - 2026-12-23
 
 ### Changed
