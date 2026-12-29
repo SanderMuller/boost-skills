@@ -541,6 +541,13 @@ foreach ($subagentFiles as $file) {
         $fail("subagent '{$file}' has no non-empty 'description' — nothing tells a caller when to dispatch it");
     }
 
+    // Invariant F, for subagents: boost-core >= 1.16 fills these tokens in.
+    foreach ($convPaths($subagentsDir . '/' . $file) as $path) {
+        if (! $slotPathValid($schema, $path)) {
+            $fail("subagent '{$file}': boost:conv path=\"{$path}\" does not resolve to a conventions-schema.json slot");
+        }
+    }
+
     if (in_array($stem, $subagentNames, true)) {
         $fail("subagent '{$file}': a second file already declares the name '{$stem}' — boost-core rejects two files from one package sharing a name");
 

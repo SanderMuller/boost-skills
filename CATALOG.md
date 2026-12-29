@@ -71,7 +71,7 @@ Most content is universal. The rest carries **capability tags** — a project de
 | `php`                | PHP toolchain — Pint, PHPStan, Rector                       | `boost-skills`      |
 | `release-automation` | opt-in — release flow content: README authoring, release notes, UPGRADING, CI changelog automation | `boost-skills`, `package-boost-php` |
 | `release-please`     | opt-in — release-please owns versions, changelog and tags; needs `conventional-commits` and `github` | `boost-skills` |
-| `sentry`             | errors are tracked in Sentry, reachable through a Sentry MCP server | `boost-skills` |
+| `sentry`             | errors are tracked in Sentry, reachable through a Sentry MCP server; name the project in the `sentry` convention | `boost-skills` |
 | `sentry-local`       | opt-in — the local Laravel app sends Sentry events to a local receiver (`sentry local serve`) at `SENTRY_SPOTLIGHT_URL` (default `http://localhost:8979`), and ships the reader script `tools/verify/sentry-events.mjs` and a `composer sentry` start script | `boost-skills` |
 | `single-issue-scope` | opt-in — enforce single-issue PR/branch/session discipline  | `boost-skills`      |
 | `voice`              | opt-in — route every writing surface to one voice rule (plain English) | `boost-skills`      |
