@@ -5,6 +5,16 @@ All notable changes to `sandermuller/boost-skills` will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.75.1 - 2026-12-29
+
+### Fixed
+
+- `sentry-researcher`: can search single error events on current Sentry MCP servers, which offer `search_errors` instead of `search_events` (#28).
+- `sentry-researcher`: sets a time window on every search, and names it when nothing matches (#28).
+- `sentry-researcher`: no longer reports a failed search as "no match" (#28).
+
+**Full changelog:** https://github.com/SanderMuller/boost-skills/compare/2.75.0...2.75.1
+
 ## 2.75.0 - 2026-12-29
 
 ### Added
