@@ -4,7 +4,7 @@ description: >-
   Read-only error researcher: pulls exceptions, stack traces, event frequency and trend, and
   release-tagged errors from Sentry. Use proactively when investigating a bug, a production error, or
   whether a release introduced new failures. Reports findings and never changes code or Sentry.
-tools: Read, Grep, Glob, mcp__sentry__find_organizations, mcp__sentry__find_projects, mcp__sentry__get_sentry_resource, mcp__sentry__search_events, mcp__sentry__search_issues, mcp__plugin_sentry_sentry__find_organizations, mcp__plugin_sentry_sentry__find_projects, mcp__plugin_sentry_sentry__get_sentry_resource, mcp__plugin_sentry_sentry__search_events, mcp__plugin_sentry_sentry__search_issues
+tools: Read, Grep, Glob, mcp__sentry__find_organizations, mcp__sentry__find_projects, mcp__sentry__get_sentry_resource, mcp__sentry__search_errors, mcp__sentry__search_events, mcp__sentry__search_issues, mcp__plugin_sentry_sentry__find_organizations, mcp__plugin_sentry_sentry__find_projects, mcp__plugin_sentry_sentry__get_sentry_resource, mcp__plugin_sentry_sentry__search_errors, mcp__plugin_sentry_sentry__search_events, mcp__plugin_sentry_sentry__search_issues
 disallowedTools: Write, Edit, NotebookEdit
 model: haiku
 metadata:
