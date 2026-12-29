@@ -434,8 +434,8 @@
                 },
                 "region_url": {
                     "type": "string",
-                    "pattern": "^https://",
-                    "description": "Region URL of the organization, for example 'https://us.sentry.io' or 'https://de.sentry.io'. The Sentry MCP tool find_organizations returns it. Leave it out for a self-hosted Sentry."
+                    "pattern": "^https://[A-Za-z0-9.-]+/?$",
+                    "description": "Region URL of the organization, for example 'https://us.sentry.io' or 'https://de.sentry.io'. The Sentry MCP tool find_organizations returns it. Leave it out for a self-hosted Sentry. Host only: a DSN is an error."
                 }
             },
             "required": ["organization", "project"]

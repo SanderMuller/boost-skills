@@ -25,9 +25,9 @@ When no Sentry MCP tool is available in this session, say so in one line and sto
 - Project: <!--boost:conv path="sentry.project" mode="inline"-->not configured<!--boost:conv:end-->
 - Region URL: <!--boost:conv path="sentry.region_url" mode="inline"-->not configured<!--boost:conv:end-->
 
-Pass the configured values to every search. Take a value the caller gives you instead when it differs, and say so.
+Pass the configured values to every search, and leave out a value that reads `not configured`. When the caller names another project, use that one and say so.
 
-When the project is configured but Sentry refuses it or does not list it, report "no access to <organization>/<project>" with the exact error, and stop. Do not search another project: its errors belong to another application, and no result there says nothing about this one.
+When the project is configured but Sentry refuses it, report "no access to <organization>/<project>" with the exact error, and stop. Do not search another project: its errors belong to another application, and no result there says nothing about this one. A project missing from the project list is not refused: the list comes in pages, so search for the slug.
 
 When the project is not configured, find it with the organization and project tools. Use it only when its name or its events clearly match this repository. Otherwise report the projects you can see, and stop.
 
